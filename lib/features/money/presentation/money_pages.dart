@@ -85,7 +85,7 @@ class CashBookPage extends StatelessWidget {
                     state.failure ?? const UnexpectedFailure(),
                     context: FailureContext.loading,
                   ),
-                  onRetry: null,
+                  onRetry: cubit.retry,
                 )
               : ListView(
                   children: [
@@ -348,7 +348,7 @@ class MoneyAccountsPage extends StatelessWidget {
               state.failure ?? const UnexpectedFailure(),
               context: FailureContext.loading,
             ),
-            onRetry: null,
+            onRetry: context.read<MoneyAccountsCubit>().retry,
           ),
           LoadStatus.loaded => ListView.separated(
             itemCount: state.accounts.length,

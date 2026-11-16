@@ -86,6 +86,17 @@ void main() {
     });
   });
 
+  group('AppRoutes.hasUnknownRole', () {
+    test('only a role that is present and not known counts', () {
+      expect(AppRoutes.hasUnknownRole({}), isFalse);
+      expect(AppRoutes.hasUnknownRole({'role': 'customer'}), isFalse);
+      expect(AppRoutes.hasUnknownRole({'role': 'supplier'}), isFalse);
+      expect(AppRoutes.hasUnknownRole({'role': 'pirate'}), isTrue);
+      expect(AppRoutes.hasUnknownRole({'role': ''}), isTrue);
+      expect(AppRoutes.hasUnknownRole({'partyId': 'p1'}), isFalse);
+    });
+  });
+
   group('AppRoutes.redirect', () {
     test('before setup every route leads to onboarding', () {
       for (final location in [AppRoutes.home, AppRoutes.parties, '/x']) {

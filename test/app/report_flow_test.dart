@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:smart_khata/app/di/injection.dart';
 import 'package:smart_khata/app/localization/locale_cubit.dart';
 import 'package:smart_khata/core/date_time/business_date.dart';
@@ -222,6 +223,25 @@ void main() {
     // The credit of 1 Nov is in this month.
     expect(find.text('₹500'), findsWidgets);
     expect(find.text(en.periodByDay), findsOneWidget);
+  });
+
+  testWidgets('a wrong address shows a translated page with a way home', (
+    tester,
+  ) async {
+    await tester.pumpSmartKhata(env, tallScreen: true);
+    // A role that does not exist must not quietly open the customer form.
+    final router = GoRouter.of(tester.element(find.byType(NavigationBar)))
+      ..go('/charge/pirate');
+    await tester.settle();
+    expect(find.text(en.pageNotFoundTitle), findsOneWidget);
+    expect(find.text(en.giveCreditTitle), findsNothing);
+
+    await tester.tapAndSettle(find.text(en.actionGoHome));
+    expect(find.text(en.dashQuickActions), findsOneWidget);
+
+    router.go('/no/such/page');
+    await tester.settle();
+    expect(find.text(en.pageNotFoundTitle), findsOneWidget);
   });
 
   testWidgets('Reports tab links open the cash book and closing history', (

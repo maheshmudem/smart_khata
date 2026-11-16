@@ -148,6 +148,14 @@ class PartyFormCubit extends Cubit<PartyFormState> {
   /// only raised when the number is new or changed.
   String? _originalPhone;
 
+  /// Loads again after a failure.
+  void retry() {
+    final partyId = state.partyId;
+    if (partyId == null || state.loadStatus != LoadStatus.failure) return;
+    emit(state.copyWith(loadStatus: LoadStatus.loading));
+    unawaited(_load(partyId));
+  }
+
   Future<void> _load(String partyId) async {
     final result = await _repository.getParty(partyId);
     if (isClosed) return;

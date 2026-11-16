@@ -281,6 +281,13 @@ class ReverseTransactionCubit extends Cubit<ReverseTransactionState> {
   final String transactionId;
   final String operationId;
 
+  /// Loads again after a failure.
+  void retry() {
+    if (state.loadStatus != LoadStatus.failure) return;
+    emit(state.copyWith(loadStatus: LoadStatus.loading));
+    unawaited(_load());
+  }
+
   Future<void> _load() async {
     final result = await _ledger.getTransaction(transactionId);
     if (isClosed) return;

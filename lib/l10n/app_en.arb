@@ -43,6 +43,8 @@
   "errorStorageFull": "This phone has no free storage. Nothing was saved. Free some space and try again.",
   "errorAlreadySaved": "This entry was already saved.",
   "errorNotFound": "This record is no longer available.",
+  "pageNotFoundTitle": "This page does not exist",
+  "actionGoHome": "Go to Home",
   "errorUnexpected": "Something went wrong. Nothing was changed. Please try again.",
   "errorSectionUnavailable": "This part of the screen could not be shown.",
   "errorStartupTitle": "Smart Khata could not open your records",

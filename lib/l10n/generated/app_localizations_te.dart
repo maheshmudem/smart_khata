@@ -114,6 +114,12 @@ class AppLocalizationsTe extends AppLocalizations {
   String get errorNotFound => 'ఈ రికార్డు ఇప్పుడు అందుబాటులో లేదు.';
 
   @override
+  String get pageNotFoundTitle => 'ఈ పేజీ లేదు';
+
+  @override
+  String get actionGoHome => 'హోమ్‌కు వెళ్లండి';
+
+  @override
   String get errorUnexpected =>
       'ఏదో పొరపాటు జరిగింది. ఏదీ మారలేదు. దయచేసి మళ్లీ ప్రయత్నించండి.';
 

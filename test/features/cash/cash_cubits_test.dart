@@ -464,4 +464,38 @@ void main() {
       expect(cubit.state.closings.single.countedCash, rupees(200));
     });
   });
+
+  group(
+    'retry after a failed load (design system: a failure offers Retry)',
+    () {
+      test('the cash book and the accounts list recover', () async {
+        final empty = TestEnv();
+        addTearDown(empty.dispose);
+        final book = CashBookCubit(
+          accounts: empty.money,
+          cashBook: empty.cashBook,
+          today: today,
+        );
+        final accounts = MoneyAccountsCubit(
+          accounts: empty.money,
+          cashBook: empty.cashBook,
+          create: empty.createMoneyAccount,
+        );
+        addTearDown(book.close);
+        addTearDown(accounts.close);
+        await settle();
+        // No shop yet: both fail.
+        expect(book.state.status, LoadStatus.failure);
+        expect(accounts.state.status, LoadStatus.failure);
+
+        await empty.setUpShop();
+        book.retry();
+        accounts.retry();
+        await settle();
+        expect(book.state.status, LoadStatus.loaded);
+        expect(book.state.accounts, hasLength(1));
+        expect(accounts.state.status, LoadStatus.loaded);
+      });
+    },
+  );
 }

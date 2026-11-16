@@ -122,6 +122,13 @@ class OpeningBalanceCubit extends Cubit<OpeningBalanceState> {
   final String accountId;
   final String operationId;
 
+  /// Loads again after a failure.
+  void retry() {
+    if (state.loadStatus != LoadStatus.failure) return;
+    emit(state.copyWith(loadStatus: LoadStatus.loading));
+    unawaited(_load());
+  }
+
   Future<void> _load() async {
     final result = await _repository.getParty(partyId);
     if (isClosed) return;

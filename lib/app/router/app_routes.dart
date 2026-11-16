@@ -129,6 +129,15 @@ abstract final class AppRoutes {
   static String partyOpeningBalance(String partyId, String accountId) =>
       '/party/$partyId/opening-balance/$accountId';
 
+  static const String notFound = '/not-found';
+
+  /// Whether a route's `role` path parameter is present but is not a
+  /// known role code.
+  static bool hasUnknownRole(Map<String, String> pathParameters) {
+    final code = pathParameters[roleParam];
+    return code != null && roleFromQuery(code) == null;
+  }
+
   /// The role named in a `role` query parameter, if it is a known one.
   static PartyRole? roleFromQuery(String? code) {
     for (final role in PartyRole.values) {

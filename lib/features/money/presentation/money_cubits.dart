@@ -84,10 +84,21 @@ class CashBookCubit extends Cubit<CashBookState> {
     required this._cashBook,
     required this.today,
   }) : super(const CashBookState()) {
+    _watchAccounts();
+  }
+
+  void _watchAccounts() {
+    unawaited(_accountsSubscription?.cancel());
     _accountsSubscription = _accounts.watchAccounts().listen(
       _onAccounts,
       onError: _onError,
     );
+  }
+
+  /// Subscribes again after a failure.
+  void retry() {
+    emit(const CashBookState());
+    _watchAccounts();
   }
 
   static const int pageSize = 50;
@@ -106,7 +117,7 @@ class CashBookCubit extends Cubit<CashBookState> {
   /// The shop's business date when the page opened; presets count from it.
   final BusinessDate today;
 
-  late final StreamSubscription<List<MoneyAccount>> _accountsSubscription;
+  StreamSubscription<List<MoneyAccount>>? _accountsSubscription;
   StreamSubscription<CashBookSummary>? _summarySubscription;
   StreamSubscription<List<CashBookLine>>? _linesSubscription;
 
@@ -181,7 +192,7 @@ class CashBookCubit extends Cubit<CashBookState> {
 
   @override
   Future<void> close() async {
-    await _accountsSubscription.cancel();
+    await _accountsSubscription?.cancel();
     await _summarySubscription?.cancel();
     await _linesSubscription?.cancel();
     return super.close();
@@ -211,6 +222,17 @@ class MoneyAccountsCubit extends Cubit<MoneyAccountsState> {
     required this._cashBook,
     required this._create,
   }) : super(const MoneyAccountsState()) {
+    _watch();
+  }
+
+  /// Subscribes again after a failure.
+  void retry() {
+    emit(const MoneyAccountsState());
+    _watch();
+  }
+
+  void _watch() {
+    unawaited(_subscription?.cancel());
     _subscription = _accounts.watchAccounts().listen(
       (accounts) => emit(
         MoneyAccountsState(status: LoadStatus.loaded, accounts: accounts),
@@ -228,7 +250,7 @@ class MoneyAccountsCubit extends Cubit<MoneyAccountsState> {
   final CashBookRepository _cashBook;
   final CreateMoneyAccount _create;
 
-  late final StreamSubscription<List<MoneyAccount>> _subscription;
+  StreamSubscription<List<MoneyAccount>>? _subscription;
 
   /// Adds an account. Returns the failure to show, or `null` when saved.
   Future<Failure?> add({
@@ -250,7 +272,7 @@ class MoneyAccountsCubit extends Cubit<MoneyAccountsState> {
 
   @override
   Future<void> close() async {
-    await _subscription.cancel();
+    await _subscription?.cancel();
     return super.close();
   }
 }

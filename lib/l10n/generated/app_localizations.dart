@@ -290,6 +290,18 @@ abstract class AppLocalizations {
   /// **'This record is no longer available.'**
   String get errorNotFound;
 
+  /// No description provided for @pageNotFoundTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This page does not exist'**
+  String get pageNotFoundTitle;
+
+  /// No description provided for @actionGoHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to Home'**
+  String get actionGoHome;
+
   /// No description provided for @errorUnexpected.
   ///
   /// In en, this message translates to:

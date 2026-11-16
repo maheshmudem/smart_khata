@@ -57,7 +57,10 @@ class OpeningBalancePage extends StatelessWidget {
                       state.failure ?? const UnexpectedFailure(),
                       context: FailureContext.loading,
                     ),
-                    onRetry: null,
+                    // Nothing to try again when the record is gone.
+                    onRetry: state.failure is NotFoundFailure
+                        ? null
+                        : context.read<OpeningBalanceCubit>().retry,
                   ),
           );
         }

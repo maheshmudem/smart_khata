@@ -8,6 +8,7 @@ import 'package:smart_khata/app/di/injection.dart';
 import 'package:smart_khata/app/router/app_messenger.dart';
 import 'package:smart_khata/app/router/app_routes.dart';
 import 'package:smart_khata/app/router/app_shell.dart';
+import 'package:smart_khata/app/router/not_found_page.dart';
 import 'package:smart_khata/core/date_time/business_date.dart';
 import 'package:smart_khata/core/date_time/clock.dart';
 import 'package:smart_khata/core/date_time/shop_time_zone.dart';
@@ -77,11 +78,24 @@ GoRouter createAppRouter({required OnboardingCubit onboarding}) {
     initialLocation: AppRoutes.home,
     observers: [AppMessenger.observer],
     refreshListenable: _StreamListenable(onboarding.stream),
-    redirect: (context, state) => AppRoutes.redirect(
-      onboardingComplete: onboarding.state,
-      location: state.matchedLocation,
-    ),
+    // An address the app does not have gets a translated page with a
+    // way home, not go_router's own English one.
+    errorBuilder: (context, state) => const NotFoundPage(),
+    redirect: (context, state) =>
+        AppRoutes.redirect(
+          onboardingComplete: onboarding.state,
+          location: state.matchedLocation,
+        ) ??
+        // A role in the address that is neither customer nor supplier is
+        // a wrong address. It must not quietly open the customer screen.
+        (AppRoutes.hasUnknownRole(state.pathParameters)
+            ? AppRoutes.notFound
+            : null),
     routes: [
+      GoRoute(
+        path: AppRoutes.notFound,
+        builder: (context, state) => const NotFoundPage(),
+      ),
       // ---- Onboarding ----------------------------------------------------
       GoRoute(
         path: AppRoutes.onboardingLanguage,

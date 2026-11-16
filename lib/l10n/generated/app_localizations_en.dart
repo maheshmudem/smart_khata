@@ -113,6 +113,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get errorNotFound => 'This record is no longer available.';
 
   @override
+  String get pageNotFoundTitle => 'This page does not exist';
+
+  @override
+  String get actionGoHome => 'Go to Home';
+
+  @override
   String get errorUnexpected =>
       'Something went wrong. Nothing was changed. Please try again.';
 
