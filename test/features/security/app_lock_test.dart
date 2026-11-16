@@ -148,12 +148,15 @@ void main() {
       },
     );
 
-    test('a damaged PIN record is a failure, never an open door', () async {
-      await env.appLock.setPin('1234');
-      env.secrets.values['app_lock.pin'] = '{"hash": 7}';
-      expect((await env.appLock.verifyPin('1234')).isOk, isFalse);
-      expect((await env.appLock.readConfig()).isOk, isFalse);
-    });
+    test(
+      'a damaged PIN record is reported as a failure, not as a PIN',
+      () async {
+        await env.appLock.setPin('1234');
+        env.secrets.values['app_lock.pin'] = '{"hash": 7}';
+        expect((await env.appLock.verifyPin('1234')).isOk, isFalse);
+        expect((await env.appLock.readConfig()).isOk, isFalse);
+      },
+    );
 
     test('setting the clock back does not end or stretch a pause', () async {
       await env.appLock.setPin('1234');
@@ -283,6 +286,50 @@ void main() {
       wait(const Duration(seconds: 60));
       cubit.resumed();
       expect(cubit.state.phase, LockPhase.locked);
+    });
+
+    test(
+      'with a timeout the app is covered while away, without locking',
+      () async {
+        await env.appLock.setPin('1234');
+        await env.appLock.setTimeout(AutoLockTimeout.fiveMinutes);
+        final cubit = build();
+        await cubit.start();
+        await cubit.unlockWithPin('1234');
+        expect(cubit.state.isHidden, isFalse);
+
+        // In the app switcher: covered, so no record shows in the
+        // thumbnail, but not locked.
+        cubit.paused();
+        expect(cubit.state.isHidden, isTrue);
+        expect(cubit.state.phase, LockPhase.unlocked);
+
+        wait(const Duration(minutes: 1));
+        cubit.resumed();
+        expect(cubit.state.isHidden, isFalse);
+        expect(cubit.state.phase, LockPhase.unlocked);
+
+        // Android reports "hidden" and then "paused": the time away counts
+        // from the first of them.
+        cubit.paused();
+        wait(const Duration(minutes: 4));
+        cubit.paused();
+        wait(const Duration(minutes: 2));
+        cubit.resumed();
+        expect(cubit.state.phase, LockPhase.locked);
+        expect(cubit.state.isHidden, isFalse);
+      },
+    );
+
+    test('a PIN that cannot be checked shows a failure', () async {
+      await env.appLock.setPin('1234');
+      final cubit = build();
+      await cubit.start();
+      env.secrets.fail = true;
+      await cubit.unlockWithPin('1234');
+      expect(cubit.state.phase, LockPhase.locked);
+      expect(cubit.state.failure, isNotNull);
+      expect(cubit.state.isChecking, isFalse);
     });
 
     test('fingerprint unlocks only when turned on and available', () async {

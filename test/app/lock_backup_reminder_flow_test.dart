@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -73,6 +74,13 @@ void main() {
       expect(find.text(en.lockTitle), findsOneWidget);
       // The app underneath is not on screen.
       expect(find.text(en.securityOn), findsNothing);
+
+      // Back while locked must not close the page hidden underneath.
+      // Not awaited before pumping: the platform call it makes only
+      // finishes once the test clock moves.
+      unawaited(tester.binding.handlePopRoute());
+      await tester.settle();
+      expect(find.byType(LockScreen), findsOneWidget);
 
       await tester.type(en.pinLabel, '9999');
       await tester.tapAndSettle(find.text(en.actionUnlock));

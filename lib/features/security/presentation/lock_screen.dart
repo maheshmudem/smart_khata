@@ -51,12 +51,24 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
     }
   }
 
+  /// The Back button must not reach the app underneath while it is
+  /// covered: it would close pages the owner cannot see. Back leaves the
+  /// app instead, as it does from a first screen.
+  @override
+  Future<bool> didPopRoute() async {
+    final state = context.read<AppLockCubit>().state;
+    if (state.phase == LockPhase.unlocked && !state.isHidden) return false;
+    await SystemNavigator.pop();
+    return true;
+  }
+
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<AppLockCubit, AppLockState>(
-      buildWhen: (before, after) => before.phase != after.phase,
+      buildWhen: (before, after) =>
+          before.phase != after.phase || before.isHidden != after.isHidden,
       builder: (context, state) {
-        final covered = state.phase != LockPhase.unlocked;
+        final covered = state.phase != LockPhase.unlocked || state.isHidden;
         return Stack(
           children: [
             Offstage(
@@ -64,7 +76,8 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
               child: ExcludeFocus(excluding: covered, child: widget.child),
             ),
             if (state.phase == LockPhase.locked) const _LockOverlay(),
-            if (state.phase == LockPhase.starting)
+            if (state.phase == LockPhase.starting ||
+                (state.phase == LockPhase.unlocked && state.isHidden))
               ColoredBox(
                 color: Theme.of(context).colorScheme.surface,
                 child: const SizedBox.expand(),
@@ -153,10 +166,18 @@ class _LockScreenState extends State<LockScreen> {
         child: BlocBuilder<AppLockCubit, AppLockState>(
           builder: (context, state) {
             final until = state.lockedUntil;
+            final failure = state.failure;
             final message = until != null
                 ? l10n.lockPaused(AppDateFormat.timeOfDay(context, until))
                 : state.attemptsLeft != null
                 ? l10n.lockWrongPin(state.attemptsLeft!)
+                // The PIN could not be checked at all (storage failed):
+                // say so rather than do nothing.
+                : failure != null
+                ? l10n.failureMessage(
+                    failure,
+                    context: FailureContext.loading,
+                  )
                 : null;
 
             return ListView(

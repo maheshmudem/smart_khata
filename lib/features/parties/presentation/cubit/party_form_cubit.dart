@@ -217,13 +217,19 @@ class PartyFormCubit extends Cubit<PartyFormState> {
     _edit(state.copyWith(roles: roles), clear: SavePartyCommand.rolesField);
   }
 
-  void _edit(PartyFormState next, {String? clear}) => emit(
-    next.copyWith(
-      isDirty: true,
-      status: SubmissionStatus.idle,
-      errors: clear == null ? null : ({...next.errors}..remove(clear)),
-    ),
-  );
+  void _edit(PartyFormState next, {String? clear}) {
+    // While a save is on its way the form is frozen: an edit now
+    // would re-enable Save and send different values under the
+    // operation ID that is already being saved.
+    if (state.status.isSubmitting) return;
+    emit(
+      next.copyWith(
+        isDirty: true,
+        status: SubmissionStatus.idle,
+        errors: clear == null ? null : ({...next.errors}..remove(clear)),
+      ),
+    );
+  }
 
   /// Saves the party. When another party has the same phone the save
   /// pauses with [PartyFormState.duplicates] set; the owner then opens the

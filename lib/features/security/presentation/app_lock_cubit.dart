@@ -19,6 +19,7 @@ class AppLockState extends Equatable {
     this.phase = LockPhase.starting,
     this.config = AppLockConfig.off,
     this.biometricsAvailable = false,
+    this.isHidden = false,
     this.isChecking = false,
     this.attemptsLeft,
     this.lockedUntil,
@@ -30,6 +31,11 @@ class AppLockState extends Equatable {
 
   /// The phone has a fingerprint or face set up.
   final bool biometricsAvailable;
+
+  /// The app is in the background with a PIN set. Its content is
+  /// covered so that the app switcher shows no records, whatever the
+  /// lock timeout is.
+  final bool isHidden;
 
   /// A PIN is being checked.
   final bool isChecking;
@@ -48,6 +54,7 @@ class AppLockState extends Equatable {
     LockPhase? phase,
     AppLockConfig? config,
     bool? biometricsAvailable,
+    bool? isHidden,
     bool? isChecking,
     int? Function()? attemptsLeft,
     DateTime? Function()? lockedUntil,
@@ -56,6 +63,7 @@ class AppLockState extends Equatable {
     phase: phase ?? this.phase,
     config: config ?? this.config,
     biometricsAvailable: biometricsAvailable ?? this.biometricsAvailable,
+    isHidden: isHidden ?? this.isHidden,
     isChecking: isChecking ?? this.isChecking,
     attemptsLeft: attemptsLeft == null ? this.attemptsLeft : attemptsLeft(),
     lockedUntil: lockedUntil == null ? this.lockedUntil : lockedUntil(),
@@ -67,6 +75,7 @@ class AppLockState extends Equatable {
     phase,
     config,
     biometricsAvailable,
+    isHidden,
     isChecking,
     attemptsLeft,
     lockedUntil,
@@ -107,6 +116,7 @@ class AppLockCubit extends Cubit<AppLockState> {
   Future<void> start() async {
     final config = await _readConfig();
     final available = await _biometricsAvailable();
+    if (isClosed) return;
     emit(
       state.copyWith(
         phase: config.enabled ? LockPhase.locked : LockPhase.unlocked,
@@ -132,10 +142,14 @@ class AppLockCubit extends Cubit<AppLockState> {
   /// The app went to the background.
   void paused() {
     if (!state.config.enabled || state.phase != LockPhase.unlocked) return;
-    _pausedAt = _clock.nowUtc();
-    // "Immediately" covers the content before the app is left, so the
-    // app switcher does not show it either.
-    if (state.config.timeout == AutoLockTimeout.immediately) _lock();
+    _pausedAt ??= _clock.nowUtc();
+    if (state.config.timeout == AutoLockTimeout.immediately) {
+      _lock();
+    } else {
+      // Not locked yet, but covered: the app switcher must not show the
+      // records while the timeout runs.
+      emit(state.copyWith(isHidden: true));
+    }
   }
 
   /// The app came back to the foreground.
@@ -144,12 +158,17 @@ class AppLockCubit extends Cubit<AppLockState> {
     _pausedAt = null;
     if (pausedAt == null || state.phase != LockPhase.unlocked) return;
     final away = _clock.nowUtc().difference(pausedAt);
-    if (away >= state.config.timeout.duration) _lock();
+    if (away >= state.config.timeout.duration) {
+      _lock();
+    } else {
+      emit(state.copyWith(isHidden: false));
+    }
   }
 
   void _lock() => emit(
     state.copyWith(
       phase: LockPhase.locked,
+      isHidden: false,
       attemptsLeft: () => null,
       lockedUntil: () => null,
     ),
@@ -159,7 +178,9 @@ class AppLockCubit extends Cubit<AppLockState> {
   Future<void> unlockWithPin(String pin) async {
     if (state.isChecking || state.phase != LockPhase.locked) return;
     emit(state.copyWith(isChecking: true));
-    switch (await _repository.verifyPin(pin)) {
+    final check = await _repository.verifyPin(pin);
+    if (isClosed) return;
+    switch (check) {
       case Ok(value: PinAccepted()):
         emit(
           state.copyWith(

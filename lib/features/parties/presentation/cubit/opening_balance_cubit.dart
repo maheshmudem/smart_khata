@@ -171,13 +171,19 @@ class OpeningBalanceCubit extends Cubit<OpeningBalanceState> {
     clear: RecordOpeningBalanceCommand.noteField,
   );
 
-  void _edit(OpeningBalanceState next, {String? clear}) => emit(
-    next.copyWith(
-      isDirty: true,
-      status: SubmissionStatus.idle,
-      errors: clear == null ? null : ({...next.errors}..remove(clear)),
-    ),
-  );
+  void _edit(OpeningBalanceState next, {String? clear}) {
+    // While a save is on its way the form is frozen: an edit now
+    // would re-enable Save and send different values under the
+    // operation ID that is already being saved.
+    if (state.status.isSubmitting) return;
+    emit(
+      next.copyWith(
+        isDirty: true,
+        status: SubmissionStatus.idle,
+        errors: clear == null ? null : ({...next.errors}..remove(clear)),
+      ),
+    );
+  }
 
   Future<void> submit() async {
     if (state.status.isSubmitting || state.status == SubmissionStatus.success) {

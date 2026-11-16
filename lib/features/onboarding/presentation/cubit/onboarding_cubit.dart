@@ -18,7 +18,7 @@ class OnboardingCubit extends Cubit<bool> {
     if (state) return true;
     final result = await _settings.markOnboardingComplete();
     if (result is Err) return false;
-    emit(true);
+    if (!isClosed) emit(true);
     return true;
   }
 }
