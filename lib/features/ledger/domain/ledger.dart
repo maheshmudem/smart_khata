@@ -14,34 +14,142 @@ final class LedgerLine extends Equatable {
     required this.signedAmount,
     required this.runningBalance,
     required this.effectiveAt,
+    this.transactionId = '',
+    this.isReversed = false,
     this.description,
     this.dueAt,
     this.method,
   });
 
   final String entryId;
+  final String transactionId;
   final TransactionType type;
 
   /// Positive raises the account's normal balance; negative settles it.
   final Money signedAmount;
   final Money runningBalance;
   final DateTime effectiveAt;
+  final bool isReversed;
   final String? description;
   final DateTime? dueAt;
 
   /// How money moved, for a payment.
   final PaymentMethod? method;
 
+  bool get isReversal => type == TransactionType.transactionReversal;
+
   @override
   List<Object?> get props => [
     entryId,
+    transactionId,
     type,
     signedAmount,
     runningBalance,
     effectiveAt,
+    isReversed,
     description,
     dueAt,
     method,
+  ];
+}
+
+/// One money-account movement attached to a transaction.
+final class TransactionMovementInfo extends Equatable {
+  const TransactionMovementInfo({
+    required this.accountName,
+    required this.method,
+    required this.direction,
+    required this.amount,
+  });
+
+  final String accountName;
+  final PaymentMethod method;
+  final MovementDirection direction;
+  final Money amount;
+
+  @override
+  List<Object?> get props => [accountName, method, direction, amount];
+}
+
+/// Net active allocation count & magnitude linked to a ledger entry.
+final class TransactionAllocationSummary extends Equatable {
+  const TransactionAllocationSummary({
+    required this.activeCount,
+    required this.activeAllocated,
+  });
+
+  static const TransactionAllocationSummary empty =
+      TransactionAllocationSummary(activeCount: 0, activeAllocated: Money.zero);
+
+  final int activeCount;
+  final Money activeAllocated;
+
+  @override
+  List<Object?> get props => [activeCount, activeAllocated];
+}
+
+/// Full auditable detail of one posted transaction (WF-034 / SK-0408).
+final class TransactionDetail extends Equatable {
+  const TransactionDetail({
+    required this.transactionId,
+    required this.type,
+    required this.amount,
+    required this.effectiveAt,
+    required this.recordedAt,
+    required this.businessDate,
+    required this.isReversed,
+    required this.movements,
+    this.partyName,
+    this.partyRole,
+    this.signedLedgerAmount,
+    this.dueAt,
+    this.description,
+    this.reversalOfTransactionId,
+    this.reversedByTransactionId,
+    this.allocations = TransactionAllocationSummary.empty,
+  });
+
+  final String transactionId;
+  final TransactionType type;
+  final Money amount;
+  final DateTime effectiveAt;
+  final DateTime recordedAt;
+  final String businessDate;
+  final bool isReversed;
+  final List<TransactionMovementInfo> movements;
+  final String? partyName;
+  final PartyRole? partyRole;
+  final Money? signedLedgerAmount;
+  final DateTime? dueAt;
+  final String? description;
+  final String? reversalOfTransactionId;
+  final String? reversedByTransactionId;
+  final TransactionAllocationSummary allocations;
+
+  bool get isReversal =>
+      type == TransactionType.transactionReversal ||
+      reversalOfTransactionId != null;
+
+  bool get canReverse => !isReversed && !isReversal;
+
+  @override
+  List<Object?> get props => [
+    transactionId,
+    type,
+    amount,
+    effectiveAt,
+    recordedAt,
+    businessDate,
+    isReversed,
+    movements,
+    partyName,
+    partyRole,
+    signedLedgerAmount,
+    dueAt,
+    description,
+    reversalOfTransactionId,
+    reversedByTransactionId,
+    allocations,
   ];
 }
 
@@ -97,6 +205,22 @@ final class PostedEntry extends Equatable {
   List<Object?> get props => [balanceAfter];
 }
 
+/// Command to reverse a previously posted financial transaction (SK-0408).
+final class ReverseTransactionCommand extends Equatable {
+  const ReverseTransactionCommand({
+    required this.transactionId,
+    required this.reason,
+    required this.operationId,
+  });
+
+  final String transactionId;
+  final String reason;
+  final String operationId;
+
+  @override
+  List<Object?> get props => [transactionId, reason, operationId];
+}
+
 abstract interface class LedgerRepository {
   /// The newest [limit] lines of one account, newest first, re-emitted
   /// whenever the ledger changes.
@@ -106,6 +230,14 @@ abstract interface class LedgerRepository {
   /// oldest-first allocations, money movement for a payment, and an audit
   /// record (schema 9). A repeated operation ID posts nothing.
   Future<Result<PostedEntry>> post(EntryPosting posting);
+
+  /// Loads full auditable detail for [transactionId], or `null` if not found.
+  Future<Result<TransactionDetail?>> getTransactionDetail(String transactionId);
+
+  /// Atomically reverses a posted transaction: releases active allocations,
+  /// posts an equal opposite ledger entry and/or money movements, and records
+  /// an audit log with the reversal reason (schema 9, Invariant 10).
+  Future<Result<String>> reverse(ReverseTransactionCommand command);
 }
 
 /// Field names used in an entry [ValidationFailure].
@@ -113,6 +245,7 @@ abstract final class EntryFields {
   static const String party = 'party';
   static const String amount = 'amount';
   static const String method = 'method';
+  static const String reason = 'reason';
 }
 
 final class PostEntryCommand extends Equatable {
@@ -183,6 +316,30 @@ final class PostEntry {
         method: method,
         dueAt: command.type.isCharge ? command.dueAt : null,
         description: description.isEmpty ? null : description,
+      ),
+    );
+  }
+}
+
+/// Validates the required reason and executes an atomic transaction reversal
+/// (SK-0408, Invariant 10).
+final class ReverseTransaction {
+  const ReverseTransaction(this._ledger);
+
+  final LedgerRepository _ledger;
+
+  Future<Result<String>> call(ReverseTransactionCommand command) async {
+    final reason = command.reason.trim();
+    if (reason.isEmpty) {
+      return const Err(
+        ValidationFailure({EntryFields.reason: ValidationError.required}),
+      );
+    }
+    return _ledger.reverse(
+      ReverseTransactionCommand(
+        transactionId: command.transactionId,
+        reason: reason,
+        operationId: command.operationId,
       ),
     );
   }

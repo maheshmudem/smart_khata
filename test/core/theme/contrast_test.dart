@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smart_khata/core/theme/app_colors.dart';
 import 'package:smart_khata/core/theme/app_theme.dart';
+import 'package:smart_khata/core/theme/app_ui_style.dart';
 
 /// WCAG 2.x contrast ratio between two opaque colours.
 double contrastRatio(Color a, Color b) {
@@ -102,6 +103,8 @@ void main() {
     for (final (name, gradient) in [
       ('customers', AppGradients.customers),
       ('suppliers', AppGradients.suppliers),
+      ('treasury', AppGradients.treasury),
+      ('action', AppGradients.action),
     ]) {
       for (final stop in gradient.colors) {
         test('$name ${stop.toARGB32().toRadixString(16)}', () {
@@ -118,14 +121,23 @@ void main() {
     }
   });
 
-  test('both themes carry the semantic colours and bundled fonts', () {
-    for (final theme in [AppTheme.light, AppTheme.dark]) {
-      expect(theme.extension<AppSemanticColors>(), isNotNull);
-      expect(theme.textTheme.bodyMedium?.fontFamily, AppTheme.fontFamily);
-      expect(
-        theme.textTheme.bodyMedium?.fontFamilyFallback,
-        AppTheme.fontFamilyFallback,
-      );
-    }
-  });
+  test(
+    'all four theme variants carry semantic colours, ui style and fonts',
+    () {
+      for (final (theme, expectedStyle) in [
+        (AppTheme.light, UiStyle.normal),
+        (AppTheme.dark, UiStyle.normal),
+        (AppTheme.lightGlass, UiStyle.glass),
+        (AppTheme.darkGlass, UiStyle.glass),
+      ]) {
+        expect(theme.extension<AppSemanticColors>(), isNotNull);
+        expect(theme.extension<AppUiStyle>()?.style, expectedStyle);
+        expect(theme.textTheme.bodyMedium?.fontFamily, AppTheme.fontFamily);
+        expect(
+          theme.textTheme.bodyMedium?.fontFamilyFallback,
+          AppTheme.fontFamilyFallback,
+        );
+      }
+    },
+  );
 }

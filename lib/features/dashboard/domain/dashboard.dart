@@ -73,6 +73,10 @@ final class DashboardSummary extends Equatable {
     required this.todayCollections,
     required this.todayExpenses,
     required this.recent,
+    this.cashBalance = Money.zero,
+    this.bankBalance = Money.zero,
+    this.overdueCount = 0,
+    this.overdueTotal = Money.zero,
   });
 
   final String shopName;
@@ -86,6 +90,18 @@ final class DashboardSummary extends Equatable {
   final Money todayExpenses;
   final List<ActivityItem> recent;
 
+  /// Derived Cash drawer balance (opening + inflows - outflows).
+  final Money cashBalance;
+
+  /// Derived Bank & UPI account balance (opening + inflows - outflows).
+  final Money bankBalance;
+
+  /// Count of open customer credit bills past their due date.
+  final int overdueCount;
+
+  /// Sum of remaining unpaid amounts across overdue customer bills.
+  final Money overdueTotal;
+
   bool get hasNoParties => customers.accounts == 0 && suppliers.accounts == 0;
 
   @override
@@ -98,6 +114,10 @@ final class DashboardSummary extends Equatable {
     todayCollections,
     todayExpenses,
     recent,
+    cashBalance,
+    bankBalance,
+    overdueCount,
+    overdueTotal,
   ];
 }
 

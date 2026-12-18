@@ -66,6 +66,12 @@ final class DriftPartyRepository implements PartyRepository {
         PartyListFilter.advance => -1,
         PartyListFilter.all || PartyListFilter.archived => 0,
       },
+      sortMode: switch (query.sort) {
+        PartyListSort.auto => 0,
+        PartyListSort.highestDue => 1,
+        PartyListSort.nameAsc => 2,
+        PartyListSort.recentlyActive => 3,
+      },
       limit: query.limit,
     );
     return [

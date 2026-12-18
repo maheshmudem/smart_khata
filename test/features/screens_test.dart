@@ -5,8 +5,17 @@ import 'package:smart_khata/app/localization/locale_cubit.dart';
 import 'package:smart_khata/core/domain/ledger_enums.dart';
 import 'package:smart_khata/core/errors/failure.dart';
 import 'package:smart_khata/core/errors/result.dart';
+import 'package:smart_khata/features/cash_book/domain/cash_book.dart';
+import 'package:smart_khata/features/cash_book/presentation/cash_book_cubit.dart';
+import 'package:smart_khata/features/cash_book/presentation/cash_book_page.dart';
+import 'package:smart_khata/features/daily_closing/domain/daily_closing.dart';
+import 'package:smart_khata/features/daily_closing/presentation/daily_closing_cubit.dart';
+import 'package:smart_khata/features/daily_closing/presentation/daily_closing_page.dart';
 import 'package:smart_khata/features/dashboard/presentation/home_cubit.dart';
 import 'package:smart_khata/features/dashboard/presentation/home_page.dart';
+import 'package:smart_khata/features/expenses/domain/expense.dart';
+import 'package:smart_khata/features/expenses/presentation/expense_form_bloc.dart';
+import 'package:smart_khata/features/expenses/presentation/expense_form_page.dart';
 import 'package:smart_khata/features/ledger/domain/entry_type.dart';
 import 'package:smart_khata/features/ledger/domain/ledger.dart';
 import 'package:smart_khata/features/ledger/presentation/entry_form_bloc.dart';
@@ -21,6 +30,8 @@ import 'package:smart_khata/features/parties/presentation/bloc/party_form_bloc.d
 import 'package:smart_khata/features/parties/presentation/pages/parties_page.dart';
 import 'package:smart_khata/features/parties/presentation/pages/party_detail_page.dart';
 import 'package:smart_khata/features/parties/presentation/pages/party_form_page.dart';
+import 'package:smart_khata/features/reports/presentation/reports_cubit.dart';
+import 'package:smart_khata/features/reports/presentation/reports_page.dart';
 import 'package:smart_khata/features/settings/presentation/more_cubit.dart';
 import 'package:smart_khata/features/settings/presentation/pages/more_page.dart';
 import 'package:smart_khata/features/shop/domain/shop.dart';
@@ -143,6 +154,65 @@ void main() {
         ),
       ],
       child: MorePage(onAppReset: () {}),
+    ),
+    'expense form': () {
+      final repo = FakeExpenseRepository();
+      return BlocProvider(
+        create: (_) => ExpenseFormBloc(
+          expenses: repo,
+          recordExpense: RecordExpense(repo),
+          createCategory: CreateExpenseCategory(repo),
+          operationId: 'op-exp',
+        )..add(const ExpenseFormStarted()),
+        child: const ExpenseFormPage(),
+      );
+    },
+    'cash book': () {
+      final cash = FakeCashBookRepository();
+      final ledger = FakeLedgerRepository();
+      return BlocProvider(
+        create: (_) => CashBookCubit(cash),
+        child: CashBookPage(
+          ledger: ledger,
+          reverseTransaction: ReverseTransaction(ledger),
+          postAdjustment: PostCashAdjustment(cash),
+          newOperationId: () => 'op-adj',
+        ),
+      );
+    },
+    'daily closing': () {
+      final repo = FakeDailyClosingRepository();
+      final cash = FakeCashBookRepository();
+      return BlocProvider(
+        create: (_) => DailyClosingCubit(
+          repository: repo,
+          saveClosing: SaveDailyClosing(repo),
+        ),
+        child: DailyClosingPage(
+          postAdjustment: PostCashAdjustment(cash),
+          newOperationId: () => 'op-dc',
+        ),
+      );
+    },
+    'reports overview': () => BlocProvider(
+      create: (_) => ReportsCubit(FakeReportsRepository()),
+      child: const ReportsPage(),
+    ),
+    'reports outstanding': () => BlocProvider(
+      create: (_) =>
+          ReportsCubit(FakeReportsRepository())
+            ..selectTab(ReportsTab.outstanding),
+      child: const ReportsPage(),
+    ),
+    'reports aging': () => BlocProvider(
+      create: (_) =>
+          ReportsCubit(FakeReportsRepository())..selectTab(ReportsTab.aging),
+      child: const ReportsPage(),
+    ),
+    'reports expenses': () => BlocProvider(
+      create: (_) =>
+          ReportsCubit(FakeReportsRepository())..selectTab(ReportsTab.expenses),
+      child: const ReportsPage(),
     ),
   };
 

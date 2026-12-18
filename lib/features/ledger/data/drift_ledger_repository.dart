@@ -49,10 +49,12 @@ final class DriftLedgerRepository implements LedgerRepository {
             for (final row in rows)
               LedgerLine(
                 entryId: row.entryId,
+                transactionId: row.transactionId,
                 type: row.type,
                 signedAmount: Money.fromPaise(row.amountPaise),
                 runningBalance: Money.fromPaise(row.runningPaise),
                 effectiveAt: row.effectiveAt,
+                isReversed: row.isReversed,
                 description: row.description,
                 dueAt: row.dueAt,
                 method: row.method,
@@ -249,4 +251,205 @@ final class DriftLedgerRepository implements LedgerRepository {
     );
     return id;
   }
+
+  @override
+  Future<Result<TransactionDetail?>> getTransactionDetail(
+    String transactionId,
+  ) => guard(
+    () async {
+      final shop = await _shops.currentShop();
+      if (shop == null) return null;
+      final tx = await _ledger.transactionById(transactionId, shop.id);
+      if (tx == null) return null;
+
+      final reversedById = await _ledger.reversalIdFor(tx.id);
+      final entries = await _ledger.ledgerEntriesFor(tx.id);
+      final entry = entries.firstOrNull;
+      final movements = await _ledger.movementsFor(tx.id);
+
+      String? partyName;
+      PartyRole? partyRole;
+      if (tx.partyAccountId case final accountId?) {
+        final party = await _ledger.partyForAccount(accountId);
+        partyName = party?.partyName;
+        partyRole = party?.role;
+      }
+
+      var allocations = TransactionAllocationSummary.empty;
+      if (entry != null) {
+        final active = await _ledger.activeAllocationsForEntry(entry.id);
+        final sumPaise = active.fold<int>(0, (s, r) => s + r.remainingPaise);
+        allocations = TransactionAllocationSummary(
+          activeCount: active.length,
+          activeAllocated: Money.fromPaise(sumPaise),
+        );
+      }
+
+      return TransactionDetail(
+        transactionId: tx.id,
+        type: tx.transactionType,
+        amount: Money.fromPaise(tx.amountPaise),
+        effectiveAt: tx.effectiveAt,
+        recordedAt: tx.recordedAt,
+        businessDate: tx.businessDate,
+        isReversed: reversedById != null,
+        reversedByTransactionId: reversedById,
+        reversalOfTransactionId: tx.reversalOfTransactionId,
+        partyName: partyName,
+        partyRole: partyRole,
+        signedLedgerAmount: entry == null
+            ? null
+            : Money.fromPaise(entry.amountPaise),
+        dueAt: entry?.dueAt,
+        description: tx.description,
+        allocations: allocations,
+        movements: [
+          for (final m in movements)
+            TransactionMovementInfo(
+              accountName: m.accountName,
+              method: m.method,
+              direction: m.direction,
+              amount: Money.fromPaise(m.amountPaise),
+            ),
+        ],
+      );
+    },
+    logger: _logger,
+    operation: 'ledger.detail',
+  );
+
+  @override
+  Future<Result<String>> reverse(ReverseTransactionCommand command) => guard(
+    () => _database.transaction(() async {
+      // 1. Idempotency check.
+      if (await _parties.operationExists(command.operationId)) {
+        throw const FailureException(DuplicateOperationFailure());
+      }
+
+      // 2. Verify source transaction exists and can be reversed once.
+      final shop = await _shops.currentShop();
+      if (shop == null) throw const FailureException(NotFoundFailure('shop'));
+      final source = await _ledger.transactionById(
+        command.transactionId,
+        shop.id,
+      );
+      if (source == null) {
+        throw const FailureException(NotFoundFailure('financial_transaction'));
+      }
+      if (source.transactionType == TransactionType.transactionReversal ||
+          source.reversalOfTransactionId != null) {
+        throw const FailureException(
+          BusinessRuleFailure(BusinessRule.cannotReverseReversal),
+        );
+      }
+      if (await _ledger.reversalIdFor(source.id) != null) {
+        throw const FailureException(
+          BusinessRuleFailure(BusinessRule.alreadyReversed),
+        );
+      }
+
+      final reason = command.reason.trim();
+      if (reason.isEmpty) {
+        throw const FailureException(
+          BusinessRuleFailure(BusinessRule.reasonRequired),
+        );
+      }
+
+      final now = _clock.nowUtc();
+      final businessDate = BusinessDate.fromInstant(
+        now,
+        ShopTimeZone.resolve(shop.timeZone),
+      );
+
+      // 3. Release every active allocation linked to source ledger entry(ies).
+      final entries = await _ledger.ledgerEntriesFor(source.id);
+      for (final entry in entries) {
+        final active = await _ledger.activeAllocationsForEntry(entry.id);
+        for (final alloc in active) {
+          await _ledger.insertAllocation(
+            db.LedgerAllocationEventsCompanion.insert(
+              id: _ids.newId(),
+              shopId: shop.id,
+              partyAccountId: alloc.partyAccountId,
+              sourceEntryId: alloc.sourceEntryId,
+              targetEntryId: alloc.targetEntryId,
+              eventType: AllocationEventType.release,
+              amountPaise: alloc.remainingPaise,
+              reversesEventId: Value(alloc.eventId),
+              createdAt: now,
+            ),
+          );
+        }
+      }
+
+      // 4. Insert reversal transaction header referencing source.
+      final reversalId = _ids.newId();
+      await _parties.insertTransaction(
+        db.FinancialTransactionsCompanion.insert(
+          id: reversalId,
+          shopId: shop.id,
+          partyAccountId: Value(source.partyAccountId),
+          transactionType: TransactionType.transactionReversal,
+          amountPaise: source.amountPaise,
+          effectiveAt: now,
+          recordedAt: now,
+          businessDate: businessDate.toIso(),
+          description: Value(reason),
+          operationId: command.operationId,
+          reversalOfTransactionId: Value(source.id),
+          createdAt: now,
+        ),
+      );
+
+      // 5. Insert exact opposite party ledger entry (if source affected one).
+      for (final entry in entries) {
+        await _parties.insertLedgerEntry(
+          db.PartyLedgerEntriesCompanion.insert(
+            id: _ids.newId(),
+            shopId: shop.id,
+            partyAccountId: entry.partyAccountId,
+            transactionId: reversalId,
+            entryKind: LedgerEntryKind.reversal,
+            amountPaise: -entry.amountPaise,
+            createdAt: now,
+          ),
+        );
+      }
+
+      // 6. Insert exact opposite money movements (if source moved money).
+      final movements = await _ledger.movementsFor(source.id);
+      for (final m in movements) {
+        await _ledger.insertMovement(
+          db.MoneyMovementsCompanion.insert(
+            id: _ids.newId(),
+            shopId: shop.id,
+            transactionId: reversalId,
+            moneyAccountId: m.moneyAccountId,
+            paymentMethod: m.method,
+            direction: m.direction == MovementDirection.inflow
+                ? MovementDirection.outflow
+                : MovementDirection.inflow,
+            amountPaise: m.amountPaise,
+            createdAt: now,
+          ),
+        );
+      }
+
+      // 7. Audit log with required reason.
+      await _parties.insertAudit(
+        db.AuditLogsCompanion.insert(
+          id: _ids.newId(),
+          shopId: shop.id,
+          entityType: 'financial_transaction',
+          entityId: reversalId,
+          action: 'transaction_reversed',
+          reason: Value(reason),
+          createdAt: now,
+        ),
+      );
+      return reversalId;
+    }),
+    logger: _logger,
+    operation: 'ledger.reverse',
+  );
 }

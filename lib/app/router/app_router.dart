@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:smart_khata/app/di/injection.dart';
@@ -10,11 +9,18 @@ import 'package:smart_khata/app/router/app_routes.dart';
 import 'package:smart_khata/app/router/app_shell.dart';
 import 'package:smart_khata/core/date_time/clock.dart';
 import 'package:smart_khata/core/ids/id_generator.dart';
-import 'package:smart_khata/core/widgets/feature_not_ready_page.dart';
-import 'package:smart_khata/core/widgets/l10n_extensions.dart';
+import 'package:smart_khata/features/cash_book/domain/cash_book.dart';
+import 'package:smart_khata/features/cash_book/presentation/cash_book_cubit.dart';
+import 'package:smart_khata/features/cash_book/presentation/cash_book_page.dart';
+import 'package:smart_khata/features/daily_closing/domain/daily_closing.dart';
+import 'package:smart_khata/features/daily_closing/presentation/daily_closing_cubit.dart';
+import 'package:smart_khata/features/daily_closing/presentation/daily_closing_page.dart';
 import 'package:smart_khata/features/dashboard/domain/dashboard.dart';
 import 'package:smart_khata/features/dashboard/presentation/home_cubit.dart';
 import 'package:smart_khata/features/dashboard/presentation/home_page.dart';
+import 'package:smart_khata/features/expenses/domain/expense.dart';
+import 'package:smart_khata/features/expenses/presentation/expense_form_bloc.dart';
+import 'package:smart_khata/features/expenses/presentation/expense_form_page.dart';
 import 'package:smart_khata/features/gallery/widget_gallery_page.dart';
 import 'package:smart_khata/features/ledger/domain/entry_type.dart';
 import 'package:smart_khata/features/ledger/domain/ledger.dart';
@@ -30,7 +36,11 @@ import 'package:smart_khata/features/parties/presentation/bloc/party_form_bloc.d
 import 'package:smart_khata/features/parties/presentation/pages/parties_page.dart';
 import 'package:smart_khata/features/parties/presentation/pages/party_detail_page.dart';
 import 'package:smart_khata/features/parties/presentation/pages/party_form_page.dart';
+import 'package:smart_khata/features/reports/domain/reports.dart';
+import 'package:smart_khata/features/reports/presentation/reports_cubit.dart';
+import 'package:smart_khata/features/reports/presentation/reports_page.dart';
 import 'package:smart_khata/features/settings/domain/data_reset_repository.dart';
+import 'package:smart_khata/features/settings/domain/sample_data_seeder.dart';
 import 'package:smart_khata/features/settings/presentation/more_cubit.dart';
 import 'package:smart_khata/features/settings/presentation/pages/more_page.dart';
 import 'package:smart_khata/features/shop/domain/shop_repository.dart';
@@ -66,7 +76,7 @@ GoRouter createAppRouter({
             setUpShop: getIt<SetUpShop>(),
             localeCode: context.read<LocaleCubit>().state.languageCode,
           )..add(const ShopFormStarted()),
-          child: const ShopSetupPage(),
+          child: ShopSetupPage(seedSampleData: getIt<SeedSampleShopData>()),
         ),
       ),
       GoRoute(
@@ -113,11 +123,9 @@ GoRouter createAppRouter({
             routes: [
               GoRoute(
                 path: AppRoutes.reports,
-                builder: (context, state) => FeatureNotReadyPage(
-                  title: context.l10n.navReports,
-                  heading: context.l10n.reportsComingTitle,
-                  body: context.l10n.reportsComingBody,
-                  icon: Icons.insights_outlined,
+                builder: (context, state) => BlocProvider(
+                  create: (_) => ReportsCubit(getIt<ReportsRepository>()),
+                  child: const ReportsPage(),
                 ),
               ),
             ],
@@ -130,6 +138,7 @@ GoRouter createAppRouter({
                   create: (_) => MoreCubit(
                     shops: getIt<ShopRepository>(),
                     reset: getIt<DataResetRepository>(),
+                    seedSampleData: getIt<SeedSampleShopData>(),
                   ),
                   child: MorePage(onAppReset: onAppReset),
                 ),
@@ -209,6 +218,43 @@ GoRouter createAppRouter({
             updateShopProfile: getIt<UpdateShopProfile>(),
           )..add(const ShopFormStarted()),
           child: const ShopProfilePage(),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.expenseNew,
+        builder: (context, state) => BlocProvider(
+          create: (_) => ExpenseFormBloc(
+            expenses: getIt<ExpenseRepository>(),
+            recordExpense: getIt<RecordExpense>(),
+            createCategory: getIt<CreateExpenseCategory>(),
+            operationId: getIt<IdGenerator>().newId(),
+          )..add(const ExpenseFormStarted()),
+          child: const ExpenseFormPage(),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.cashBook,
+        builder: (context, state) => BlocProvider(
+          create: (_) => CashBookCubit(getIt<CashBookRepository>()),
+          child: CashBookPage(
+            ledger: getIt<LedgerRepository>(),
+            reverseTransaction: getIt<ReverseTransaction>(),
+            postAdjustment: getIt<PostCashAdjustment>(),
+            newOperationId: getIt<IdGenerator>().newId,
+          ),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.dailyClose,
+        builder: (context, state) => BlocProvider(
+          create: (_) => DailyClosingCubit(
+            repository: getIt<DailyClosingRepository>(),
+            saveClosing: getIt<SaveDailyClosing>(),
+          ),
+          child: DailyClosingPage(
+            postAdjustment: getIt<PostCashAdjustment>(),
+            newOperationId: getIt<IdGenerator>().newId,
+          ),
         ),
       ),
       if (kDebugMode)

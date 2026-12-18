@@ -4,11 +4,13 @@ import 'package:smart_khata/core/domain/balance_kind.dart';
 import 'package:smart_khata/core/domain/ledger_enums.dart';
 import 'package:smart_khata/core/errors/load_state.dart';
 import 'package:smart_khata/core/money/money.dart';
+import 'package:smart_khata/core/theme/app_icons.dart';
 import 'package:smart_khata/core/theme/app_tokens.dart';
 import 'package:smart_khata/core/widgets/app_buttons.dart';
 import 'package:smart_khata/core/widgets/app_text_fields.dart';
 import 'package:smart_khata/core/widgets/dialogs.dart';
 import 'package:smart_khata/core/widgets/l10n_extensions.dart';
+import 'package:smart_khata/core/widgets/liquid_glass.dart';
 import 'package:smart_khata/core/widgets/money_text.dart';
 import 'package:smart_khata/core/widgets/state_views.dart';
 import 'package:smart_khata/features/parties/domain/party_use_cases.dart';
@@ -28,13 +30,15 @@ Future<bool> showOpeningBalanceSheet(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    builder: (_) => BlocProvider(
-      create: (_) => OpeningBalanceBloc(
-        post: postOpeningBalance,
-        accountId: accountId,
-        operationId: operationId,
+    builder: (_) => GlassSheetFrame(
+      child: BlocProvider(
+        create: (_) => OpeningBalanceBloc(
+          post: postOpeningBalance,
+          accountId: accountId,
+          operationId: operationId,
+        ),
+        child: _OpeningBalanceSheet(role: role, currentBalance: currentBalance),
       ),
-      child: _OpeningBalanceSheet(role: role, currentBalance: currentBalance),
     ),
   );
   return saved ?? false;
@@ -162,7 +166,7 @@ class _OpeningBalanceSheet extends StatelessWidget {
                   ],
                   AppPrimaryButton(
                     label: l10n.actionSave,
-                    icon: Icons.check,
+                    icon: AppIcons.check,
                     isLoading: state.status == SubmitStatus.submitting,
                     onPressed: () => bloc.add(const OpeningBalanceSubmitted()),
                   ),

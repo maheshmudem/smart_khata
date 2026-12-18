@@ -11,6 +11,9 @@ import 'package:smart_khata/core/domain/ledger_enums.dart';
 import 'package:smart_khata/core/errors/load_state.dart';
 import 'package:smart_khata/core/errors/result.dart';
 import 'package:smart_khata/core/money/money_formatter.dart';
+import 'package:smart_khata/core/theme/app_haptics.dart';
+import 'package:smart_khata/core/theme/app_icons.dart';
+import 'package:smart_khata/core/theme/app_theme.dart';
 import 'package:smart_khata/core/theme/app_tokens.dart';
 import 'package:smart_khata/core/widgets/app_buttons.dart';
 import 'package:smart_khata/core/widgets/app_cards.dart';
@@ -22,21 +25,19 @@ import 'package:smart_khata/features/ledger/domain/ledger.dart';
 final class PartyLedgerState extends Equatable {
   const PartyLedgerState({
     this.lines = const Loading(),
-    this.limit = PartyLedgerCubit.pageSize,
     this.hasMore = false,
   });
 
   final LoadState<List<LedgerLine>> lines;
-  final int limit;
   final bool hasMore;
 
   @override
-  List<Object?> get props => [lines, limit, hasMore];
+  List<Object?> get props => [lines, hasMore];
 }
 
-/// WF-023: one account's entries, newest first, paginated and live.
+/// Live, paginated ledger lines for one party account (WF-023).
 class PartyLedgerCubit extends Cubit<PartyLedgerState> {
-  PartyLedgerCubit(this._ledger, this.accountId)
+  PartyLedgerCubit(this._ledger, this._accountId)
     : super(const PartyLedgerState()) {
     _subscribe();
   }
@@ -44,20 +45,19 @@ class PartyLedgerCubit extends Cubit<PartyLedgerState> {
   static const int pageSize = 20;
 
   final LedgerRepository _ledger;
-  final String accountId;
+  final String _accountId;
+  int _limit = pageSize;
   StreamSubscription<Result<List<LedgerLine>>>? _subscription;
 
   void _subscribe() {
     unawaited(_subscription?.cancel());
-    final limit = state.limit;
-    // One extra row tells whether a next page exists.
-    _subscription = _ledger.watchLedger(accountId, limit + 1).listen((result) {
+    final limit = _limit;
+    _subscription = _ledger.watchLedger(_accountId, limit + 1).listen((result) {
       switch (result) {
         case Ok(:final value):
           emit(
             PartyLedgerState(
               lines: Loaded(value.take(limit).toList()),
-              limit: limit,
               hasMore: value.length > limit,
             ),
           );
@@ -65,7 +65,6 @@ class PartyLedgerCubit extends Cubit<PartyLedgerState> {
           emit(
             PartyLedgerState(
               lines: LoadFailed(failure),
-              limit: limit,
               hasMore: state.hasMore,
             ),
           );
@@ -74,18 +73,13 @@ class PartyLedgerCubit extends Cubit<PartyLedgerState> {
   }
 
   void loadMore() {
-    emit(
-      PartyLedgerState(
-        lines: state.lines,
-        limit: state.limit + pageSize,
-        hasMore: state.hasMore,
-      ),
-    );
+    if (state.lines is! Loaded) return;
+    _limit += pageSize;
     _subscribe();
   }
 
   void retry() {
-    emit(PartyLedgerState(limit: state.limit));
+    emit(const PartyLedgerState());
     _subscribe();
   }
 
@@ -96,11 +90,18 @@ class PartyLedgerCubit extends Cubit<PartyLedgerState> {
   }
 }
 
-/// The entries card on the party page.
+/// The party's entry history with running balance (WF-023).
 class PartyLedgerSection extends StatelessWidget {
-  const PartyLedgerSection({required this.role, super.key});
+  const PartyLedgerSection({
+    required this.role,
+    this.onLineTap,
+    super.key,
+  });
 
   final PartyRole role;
+
+  /// Optional tap callback for inspecting transaction detail / reversal.
+  final ValueChanged<LedgerLine>? onLineTap;
 
   @override
   Widget build(BuildContext context) {
@@ -124,7 +125,8 @@ class PartyLedgerSection extends StatelessWidget {
             child: Row(
               children: [
                 Icon(
-                  Icons.receipt_long_rounded,
+                  AppIcons.creditGiven,
+                  size: AppSizes.iconMd,
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
                 const SizedBox(width: AppSpacing.md),
@@ -146,10 +148,14 @@ class PartyLedgerSection extends StatelessWidget {
                 for (final (index, line) in lines.indexed) ...[
                   if (index > 0)
                     const Divider(
-                      indent: AppSpacing.lg,
-                      endIndent: AppSpacing.lg,
+                      indent: AppSpacing.md + 34 + AppSpacing.md,
+                      endIndent: AppSpacing.md,
                     ),
-                  _LedgerRow(line: line, role: role),
+                  _LedgerRow(
+                    line: line,
+                    role: role,
+                    onTap: onLineTap == null ? null : () => onLineTap!(line),
+                  ),
                 ],
               ],
             ),
@@ -168,10 +174,15 @@ class PartyLedgerSection extends StatelessWidget {
 }
 
 class _LedgerRow extends StatelessWidget {
-  const _LedgerRow({required this.line, required this.role});
+  const _LedgerRow({
+    required this.line,
+    required this.role,
+    this.onTap,
+  });
 
   final LedgerLine line;
   final PartyRole role;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -188,90 +199,134 @@ class _LedgerRow extends StatelessWidget {
     }
 
     final isCharge = line.signedAmount.isPositive;
-    final details = [
-      dayText(line.effectiveAt),
-      if (line.method case final method?) l10n.methodLabel(method),
-      if (line.dueAt case final due?) l10n.ledgerDue(dayText(due)),
-    ].join(' · ');
     final runningKind = BalanceKind.of(role, line.runningBalance);
     final description = line.description;
+    final entryColor = transactionColor(context, line.type);
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.lg,
-        vertical: AppSpacing.md,
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(AppSpacing.sm),
-            decoration: BoxDecoration(
-              color: isCharge
-                  ? scheme.surfaceContainerHigh
-                  : scheme.primaryContainer,
-              shape: BoxShape.circle,
+    return InkWell(
+      onTap: onTap == null
+          ? null
+          : () {
+              AppHaptics.selection();
+              onTap!();
+            },
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md,
+          vertical: AppSpacing.sm + 2,
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            TransactionIconBadge(type: line.type),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              flex: 3,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Wrap(
+                    spacing: AppSpacing.xs + 2,
+                    runSpacing: AppSpacing.xs,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(
+                        l10n.transactionLabel(line.type),
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          decoration: line.isReversed
+                              ? TextDecoration.lineThrough
+                              : null,
+                        ),
+                      ),
+                      if (line.isReversed)
+                        StatusPill(
+                          label: l10n.ledgerReversedBadge,
+                          backgroundColor: scheme.tertiaryContainer,
+                          foregroundColor: scheme.onTertiaryContainer,
+                        ),
+                    ],
+                  ),
+                  if (description != null) ...[
+                    const SizedBox(height: AppSpacing.xxs),
+                    Text(
+                      description,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurface,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: AppSpacing.xs),
+                  Wrap(
+                    spacing: AppSpacing.xs + 2,
+                    runSpacing: AppSpacing.xs,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(
+                        dayText(line.effectiveAt),
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                      if (line.method case final method?)
+                        StatusPill(
+                          label: l10n.methodLabel(method),
+                          backgroundColor: scheme.surfaceContainerHigh,
+                          foregroundColor: scheme.onSurfaceVariant,
+                          icon: AppIcons.forPaymentMethod(method),
+                        ),
+                      if (line.dueAt case final due?)
+                        StatusPill(
+                          label: l10n.ledgerDue(dayText(due)),
+                          backgroundColor: scheme.tertiaryContainer,
+                          foregroundColor: scheme.onTertiaryContainer,
+                          icon: AppIcons.calendar,
+                        ),
+                    ],
+                  ),
+                ],
+              ),
             ),
-            child: Icon(
-              isCharge ? Icons.north_east_rounded : Icons.south_west_rounded,
-              size: AppSizes.iconSm,
-              color: isCharge ? scheme.onSurfaceVariant : scheme.primary,
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              flex: 2,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: Text(
+                      '${isCharge ? '+' : '−'}'
+                      '${MoneyFormatter.format(line.signedAmount.abs())}',
+                      textAlign: TextAlign.end,
+                      style: AppTheme.amountStyle(
+                        theme.textTheme.titleSmall,
+                      )?.copyWith(color: entryColor),
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.xxs),
+                  Text(
+                    l10n.ledgerBalanceAfter(
+                      MoneyFormatter.format(line.runningBalance.abs()),
+                    ),
+                    textAlign: TextAlign.end,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                  Text(
+                    l10n.balanceLabel(runningKind),
+                    textAlign: TextAlign.end,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: balanceColor(context, runningKind),
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  l10n.transactionLabel(line.type),
-                  style: theme.textTheme.titleSmall,
-                ),
-                if (description != null)
-                  Text(description, style: theme.textTheme.bodyMedium),
-                Text(
-                  details,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          Flexible(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                // The entry's effect, signed as on a statement; the type
-                // label on the left says what it was.
-                Text(
-                  '${isCharge ? '+' : '−'}'
-                  '${MoneyFormatter.format(line.signedAmount.abs())}',
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                Text(
-                  l10n.ledgerBalanceAfter(
-                    MoneyFormatter.format(line.runningBalance.abs()),
-                  ),
-                  textAlign: TextAlign.end,
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-                Text(
-                  l10n.balanceLabel(runningKind),
-                  textAlign: TextAlign.end,
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: balanceColor(context, runningKind),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

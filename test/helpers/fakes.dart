@@ -38,10 +38,14 @@ class InMemorySettingsRepository implements SettingsRepository {
   InMemorySettingsRepository({
     this.localeCode,
     this.onboardingComplete = false,
+    this.themeModeCode,
+    this.uiStyleCode,
   });
 
   String? localeCode;
   bool onboardingComplete;
+  String? themeModeCode;
+  String? uiStyleCode;
   bool failWrites = false;
 
   @override
@@ -61,6 +65,26 @@ class InMemorySettingsRepository implements SettingsRepository {
   Future<Result<void>> markOnboardingComplete() async {
     if (failWrites) return const Err(DatabaseFailure());
     onboardingComplete = true;
+    return const Ok(null);
+  }
+
+  @override
+  Future<Result<String?>> readThemeModeCode() async => Ok(themeModeCode);
+
+  @override
+  Future<Result<void>> saveThemeModeCode(String modeCode) async {
+    if (failWrites) return const Err(DatabaseFailure());
+    themeModeCode = modeCode;
+    return const Ok(null);
+  }
+
+  @override
+  Future<Result<String?>> readUiStyleCode() async => Ok(uiStyleCode);
+
+  @override
+  Future<Result<void>> saveUiStyleCode(String styleCode) async {
+    if (failWrites) return const Err(DatabaseFailure());
+    uiStyleCode = styleCode;
     return const Ok(null);
   }
 }

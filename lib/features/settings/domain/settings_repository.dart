@@ -11,4 +11,14 @@ abstract interface class SettingsRepository {
   Future<Result<bool>> isOnboardingComplete();
 
   Future<Result<void>> markOnboardingComplete();
+
+  /// The saved appearance mode (`system` / `light` / `dark`), or `null`.
+  Future<Result<String?>> readThemeModeCode();
+
+  Future<Result<void>> saveThemeModeCode(String modeCode);
+
+  /// The saved visual style (`normal` / `glass`), or `null` for default.
+  Future<Result<String?>> readUiStyleCode();
+
+  Future<Result<void>> saveUiStyleCode(String styleCode);
 }

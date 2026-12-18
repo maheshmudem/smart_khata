@@ -51,6 +51,9 @@ class DashboardDao extends DatabaseAccessor<AppDatabase>
   static const _types = CodedEnumConverter<TransactionType>(
     TransactionType.values,
   );
+  static const _accountTypes = CodedEnumConverter<MoneyAccountType>(
+    MoneyAccountType.values,
+  );
   static const _instant = EpochMsConverter();
 
   /// Emits once now and again after any change the dashboard shows.
@@ -63,7 +66,9 @@ class DashboardDao extends DatabaseAccessor<AppDatabase>
             parties,
             partyAccounts,
             partyLedgerEntries,
+            ledgerAllocationEvents,
             financialTransactions,
+            moneyAccounts,
             moneyMovements,
           ]),
         )
@@ -105,17 +110,23 @@ GROUP BY role
     ];
   }
 
-  /// Header totals per transaction type for one business date.
+  /// Header totals per transaction type for one business date, excluding
+  /// transactions that were reversed and reversal rows themselves.
   Future<Map<TransactionType, int>> dayTotals(
     String shopId,
     String businessDate,
   ) async {
     final rows = await customSelect(
       '''
-SELECT transaction_type AS type, SUM(amount_paise) AS total
-FROM financial_transactions
-WHERE shop_id = ?1 AND business_date = ?2
-GROUP BY transaction_type
+SELECT t.transaction_type AS type, SUM(t.amount_paise) AS total
+FROM financial_transactions t
+WHERE t.shop_id = ?1 AND t.business_date = ?2
+  AND t.transaction_type <> 'transaction_reversal'
+  AND NOT EXISTS (
+    SELECT 1 FROM financial_transactions r
+    WHERE r.reversal_of_transaction_id = t.id
+  )
+GROUP BY t.transaction_type
 ''',
       variables: [
         Variable.withString(shopId),
@@ -163,5 +174,76 @@ LIMIT ?2
           effectiveAt: _instant.fromSql(row.read<int>('effective_at')),
         ),
     ];
+  }
+
+  /// Derived balances per [MoneyAccountType]: opening + inflows - outflows.
+  Future<Map<MoneyAccountType, int>> moneyAccountBalances(String shopId) async {
+    final rows = await customSelect(
+      '''
+SELECT ma.account_type AS type,
+       SUM(ma.opening_balance_paise + COALESCE((
+         SELECT SUM(CASE WHEN mm.direction = 'inflow'
+                         THEN mm.amount_paise ELSE -mm.amount_paise END)
+         FROM money_movements mm
+         WHERE mm.money_account_id = ma.id
+       ), 0)) AS balance
+FROM money_accounts ma
+WHERE ma.shop_id = ?1 AND ma.is_active = 1
+GROUP BY ma.account_type
+''',
+      variables: [Variable.withString(shopId)],
+      readsFrom: {moneyAccounts, moneyMovements},
+    ).get();
+    return {
+      for (final row in rows)
+        _accountTypes.fromSql(row.read<String>('type')): row.read<int>(
+          'balance',
+        ),
+    };
+  }
+
+  /// Open customer charges whose `due_at` is strictly before [todayStartUtcMs],
+  /// accounting for FIFO allocations and excluding reversed entries.
+  Future<({int count, int totalPaise})> overdueCustomerCharges(
+    String shopId,
+    int todayStartUtcMs,
+  ) async {
+    final row = await customSelect(
+      '''
+SELECT COUNT(*) AS cnt, COALESCE(SUM(open_paise), 0) AS total
+FROM (
+  SELECT e.amount_paise - COALESCE((
+    SELECT SUM(CASE WHEN a.event_type = 'allocate'
+                    THEN a.amount_paise ELSE -a.amount_paise END)
+    FROM ledger_allocation_events a
+    WHERE a.target_entry_id = e.id
+  ), 0) AS open_paise
+  FROM party_ledger_entries e
+  JOIN party_accounts pa ON pa.id = e.party_account_id
+  WHERE e.shop_id = ?1
+    AND pa.role = 'customer'
+    AND e.amount_paise > 0
+    AND e.entry_kind <> 'reversal'
+    AND e.due_at IS NOT NULL
+    AND e.due_at < ?2
+    AND NOT EXISTS (
+      SELECT 1 FROM financial_transactions r
+      WHERE r.reversal_of_transaction_id = e.transaction_id
+    )
+)
+WHERE open_paise > 0
+''',
+      variables: [
+        Variable.withString(shopId),
+        Variable.withInt(todayStartUtcMs),
+      ],
+      readsFrom: {
+        partyLedgerEntries,
+        partyAccounts,
+        ledgerAllocationEvents,
+        financialTransactions,
+      },
+    ).getSingle();
+    return (count: row.read<int>('cnt'), totalPaise: row.read<int>('total'));
   }
 }

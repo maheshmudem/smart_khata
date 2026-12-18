@@ -39,13 +39,16 @@ final class DriftDashboardRepository implements DashboardRepository {
     if (shop == null) throw const FailureException(NotFoundFailure('shop'));
 
     // "Today" is the shop's business date, not the UTC date (PRD 9.5).
-    final today = BusinessDate.fromInstant(
-      _clock.nowUtc(),
-      ShopTimeZone.resolve(shop.timeZone),
-    );
+    final zone = ShopTimeZone.resolve(shop.timeZone);
+    final today = BusinessDate.fromInstant(_clock.nowUtc(), zone);
     final totals = await _dashboard.roleTotals(shop.id);
     final day = await _dashboard.dayTotals(shop.id, today.toIso());
     final recent = await _dashboard.recentActivity(shop.id, recentLimit);
+    final money = await _dashboard.moneyAccountBalances(shop.id);
+    final overdue = await _dashboard.overdueCustomerCharges(
+      shop.id,
+      today.startUtc(zone).millisecondsSinceEpoch,
+    );
 
     RoleTotals totalsFor(PartyRole role) {
       for (final row in totals) {
@@ -63,6 +66,11 @@ final class DriftDashboardRepository implements DashboardRepository {
 
     Money dayTotal(TransactionType type) => Money.fromPaise(day[type] ?? 0);
 
+    final cashPaise = money[MoneyAccountType.cash] ?? 0;
+    final bankPaise =
+        (money[MoneyAccountType.bank] ?? 0) +
+        (money[MoneyAccountType.upiSettlement] ?? 0);
+
     return DashboardSummary(
       shopName: shop.name,
       today: today,
@@ -71,6 +79,10 @@ final class DriftDashboardRepository implements DashboardRepository {
       todayCredit: dayTotal(TransactionType.customerCredit),
       todayCollections: dayTotal(TransactionType.customerPayment),
       todayExpenses: dayTotal(TransactionType.expense),
+      cashBalance: Money.fromPaise(cashPaise),
+      bankBalance: Money.fromPaise(bankPaise),
+      overdueCount: overdue.count,
+      overdueTotal: Money.fromPaise(overdue.totalPaise),
       recent: [
         for (final row in recent)
           ActivityItem(

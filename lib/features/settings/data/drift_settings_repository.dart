@@ -15,6 +15,8 @@ final class DriftSettingsRepository implements SettingsRepository {
 
   static const String localeKey = 'locale_code';
   static const String onboardingCompleteKey = 'onboarding_complete';
+  static const String themeModeKey = 'theme_mode';
+  static const String uiStyleKey = 'ui_style';
 
   final SettingsDao _dao;
   final Clock _clock;
@@ -46,5 +48,33 @@ final class DriftSettingsRepository implements SettingsRepository {
     () => _dao.write(onboardingCompleteKey, 'true', now: _clock.nowUtc()),
     logger: _logger,
     operation: 'settings.saveOnboarding',
+  );
+
+  @override
+  Future<Result<String?>> readThemeModeCode() => guard(
+    () => _dao.read(themeModeKey),
+    logger: _logger,
+    operation: 'settings.readThemeMode',
+  );
+
+  @override
+  Future<Result<void>> saveThemeModeCode(String modeCode) => guard(
+    () => _dao.write(themeModeKey, modeCode, now: _clock.nowUtc()),
+    logger: _logger,
+    operation: 'settings.saveThemeMode',
+  );
+
+  @override
+  Future<Result<String?>> readUiStyleCode() => guard(
+    () => _dao.read(uiStyleKey),
+    logger: _logger,
+    operation: 'settings.readUiStyle',
+  );
+
+  @override
+  Future<Result<void>> saveUiStyleCode(String styleCode) => guard(
+    () => _dao.write(uiStyleKey, styleCode, now: _clock.nowUtc()),
+    logger: _logger,
+    operation: 'settings.saveUiStyle',
   );
 }

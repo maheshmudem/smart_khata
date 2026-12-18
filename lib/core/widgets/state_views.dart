@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:smart_khata/core/theme/app_icons.dart';
 import 'package:smart_khata/core/theme/app_tokens.dart';
 import 'package:smart_khata/core/widgets/app_buttons.dart';
 import 'package:smart_khata/core/widgets/l10n_extensions.dart';
@@ -11,7 +12,7 @@ class EmptyState extends StatelessWidget {
   const EmptyState({
     required this.title,
     this.message,
-    this.icon = Icons.inbox_outlined,
+    this.icon = AppIcons.layers,
     this.actionLabel,
     this.onAction,
     super.key,
@@ -54,7 +55,7 @@ class ErrorView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return _CenteredMessage(
-      icon: Icons.error_outline,
+      icon: AppIcons.alert,
       iconColor: Theme.of(context).colorScheme.error,
       title: title ?? message,
       message: title == null ? null : message,
@@ -62,7 +63,7 @@ class ErrorView extends StatelessWidget {
           ? null
           : AppSecondaryButton(
               label: context.l10n.actionRetry,
-              icon: Icons.refresh,
+              icon: AppIcons.reversal,
               onPressed: onRetry,
             ),
     );
@@ -106,6 +107,7 @@ class _LoadingViewState extends State<LoadingView> {
         opacity: _visible ? 1 : 0,
         duration: AppDurations.fast,
         child: CircularProgressIndicator(
+          strokeWidth: 2.5,
           semanticsLabel: context.l10n.loadingLabel,
         ),
       ),
@@ -132,14 +134,17 @@ class InlineError extends StatelessWidget {
         decoration: BoxDecoration(
           color: scheme.errorContainer,
           borderRadius: AppRadius.control,
+          border: Border.all(
+            color: scheme.error.withValues(alpha: 0.30),
+          ),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Icon(
-              Icons.error_outline,
+              AppIcons.alert,
               color: scheme.onErrorContainer,
-              size: AppSizes.iconMd,
+              size: AppSizes.iconSm,
             ),
             const SizedBox(width: AppSpacing.sm),
             Expanded(
@@ -175,7 +180,6 @@ class _CenteredMessage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    // Scrollable so large text and small screens never overflow.
     return Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(AppSpacing.xl),
@@ -186,12 +190,15 @@ class _CenteredMessage extends StatelessWidget {
             children: [
               DecoratedBox(
                 decoration: BoxDecoration(
-                  color: iconColor.withValues(alpha: 0.12),
-                  shape: BoxShape.circle,
+                  color: iconColor.withValues(alpha: 0.10),
+                  borderRadius: AppRadius.card,
+                  border: Border.all(
+                    color: iconColor.withValues(alpha: 0.20),
+                  ),
                 ),
                 child: Padding(
-                  padding: const EdgeInsets.all(AppSpacing.xl),
-                  child: Icon(icon, size: AppSizes.iconLg, color: iconColor),
+                  padding: const EdgeInsets.all(AppSpacing.lg),
+                  child: Icon(icon, size: 36, color: iconColor),
                 ),
               ),
               const SizedBox(height: AppSpacing.lg),

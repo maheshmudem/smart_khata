@@ -681,4 +681,599 @@ class AppLocalizationsEn extends AppLocalizations {
   String ledgerBalanceAfter(String amount) {
     return 'Balance $amount';
   }
+
+  @override
+  String get settingsAppearance => 'Appearance';
+
+  @override
+  String get themeSystem => 'System default';
+
+  @override
+  String get themeLight => 'Light';
+
+  @override
+  String get themeDark => 'Dark';
+
+  @override
+  String get homeCashInDrawer => 'Cash in drawer';
+
+  @override
+  String get homeBankAndUpi => 'Bank and UPI';
+
+  @override
+  String homeAccountsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count accounts',
+      one: '1 account',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get homeSeeAll => 'View parties';
+
+  @override
+  String get sortLabel => 'Sort';
+
+  @override
+  String get sortAuto => 'Default';
+
+  @override
+  String get sortHighestDue => 'Highest due first';
+
+  @override
+  String get sortNameAZ => 'Name (A to Z)';
+
+  @override
+  String get sortRecent => 'Recently active';
+
+  @override
+  String get quickFullDue => 'Full due';
+
+  @override
+  String get dueTomorrow => 'Tomorrow';
+
+  @override
+  String dueInDays(int days) {
+    return 'In $days days';
+  }
+
+  @override
+  String get duePickDate => 'Pick date';
+
+  @override
+  String get creditLimitLabel => 'Credit limit';
+
+  @override
+  String creditLimitExceeded(String amount) {
+    return 'Over limit by $amount';
+  }
+
+  @override
+  String get phoneCopied => 'Phone number copied';
+
+  @override
+  String get actionCopyNumber => 'Copy number';
+
+  @override
+  String get moreSectionBooks => 'Shop books';
+
+  @override
+  String get navCashBook => 'Cash book';
+
+  @override
+  String get navCashBookSubtitle =>
+      'Cash drawer, Bank and UPI inflows and outflows';
+
+  @override
+  String get actionDailyClose => 'Daily cash close';
+
+  @override
+  String get actionDailyCloseSubtitle =>
+      'Count notes and coins against expected cash';
+
+  @override
+  String get actionAddExpense => 'Add expense';
+
+  @override
+  String get moreVaultTitle => 'Offline ledger vault';
+
+  @override
+  String get moreVaultSubtitle =>
+      'Stored privately on this phone. Works without internet.';
+
+  @override
+  String get partiesSwipeHint => 'Swipe right for payment, left for credit';
+
+  @override
+  String partiesAccountSummary(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count accounts',
+      one: '1 account',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get ledgerReversedBadge => 'Reversed';
+
+  @override
+  String get txnExpense => 'Shop expense';
+
+  @override
+  String get txnReversal => 'Reversal';
+
+  @override
+  String get txnCashAdjustment => 'Cash adjustment';
+
+  @override
+  String get txnBankAdjustment => 'Bank adjustment';
+
+  @override
+  String get txnDetailTitle => 'Entry details';
+
+  @override
+  String get txnEffectiveDate => 'Entry date';
+
+  @override
+  String get txnRecordedAt => 'Recorded at';
+
+  @override
+  String get txnAccount => 'Account';
+
+  @override
+  String get txnParty => 'Party';
+
+  @override
+  String get txnNote => 'Note';
+
+  @override
+  String get txnAllocations => 'Applied to open bills';
+
+  @override
+  String get txnReversedBanner =>
+      'This entry was reversed. Its original record stays for your audit trail.';
+
+  @override
+  String get txnReversalNotice => 'This entry reverses an earlier transaction.';
+
+  @override
+  String get actionReverseEntry => 'Reverse this entry';
+
+  @override
+  String get reverseTitle => 'Reverse entry?';
+
+  @override
+  String get reverseSubtitle =>
+      'Smart Khata never deletes posted records. Reversing adds an equal opposite entry and releases any linked bill allocations.';
+
+  @override
+  String get reverseReasonLabel => 'Reason for reversal';
+
+  @override
+  String get reverseReasonHint => 'e.g. Wrong amount entered';
+
+  @override
+  String get reversePresetWrongAmount => 'Wrong amount';
+
+  @override
+  String get reversePresetWrongParty => 'Wrong party';
+
+  @override
+  String get reversePresetDuplicate => 'Duplicate entry';
+
+  @override
+  String get reversePresetCancelled => 'Order cancelled';
+
+  @override
+  String get reverseConfirmAction => 'Confirm reversal';
+
+  @override
+  String get reverseSaved => 'Entry reversed. Balances updated.';
+
+  @override
+  String get errorAlreadyReversed => 'This entry has already been reversed.';
+
+  @override
+  String get errorCannotReverseReversal =>
+      'A reversal entry cannot be reversed again.';
+
+  @override
+  String get errorReasonRequired => 'Please enter a reason to continue.';
+
+  @override
+  String get expenseFormTitle => 'Add shop expense';
+
+  @override
+  String get expenseCategoryLabel => 'Category';
+
+  @override
+  String get expenseCategoryRequired => 'Choose a category.';
+
+  @override
+  String get expenseAddCategory => 'New category';
+
+  @override
+  String get expenseNewCategoryTitle => 'Add expense category';
+
+  @override
+  String get expenseNewCategoryHint => 'e.g. Internet, Petrol, Cleaning';
+
+  @override
+  String get expensePayeeLabel => 'Paid to (optional)';
+
+  @override
+  String get expensePayeeHint => 'e.g. Landlord, Electricity board';
+
+  @override
+  String get expenseSaved => 'Expense saved.';
+
+  @override
+  String get cashBookTitle => 'Cash book';
+
+  @override
+  String get cashBookOpening => 'Opening balance';
+
+  @override
+  String get cashBookInflows => 'Money in';
+
+  @override
+  String get cashBookOutflows => 'Money out';
+
+  @override
+  String get cashBookEmpty => 'No cash or bank movements in this period.';
+
+  @override
+  String get cashBookPeriodToday => 'Today';
+
+  @override
+  String get cashBookPeriod7d => '7 days';
+
+  @override
+  String get cashBookPeriod30d => '30 days';
+
+  @override
+  String get cashBookPeriodAll => 'All time';
+
+  @override
+  String get actionCashAdjustment => 'Adjustment';
+
+  @override
+  String get cashAdjustmentTitle => 'Record cash adjustment';
+
+  @override
+  String get cashAdjustmentSubtitle =>
+      'Adjust the account when cash was added or taken out outside normal bills or expenses. Reason is required.';
+
+  @override
+  String get cashAdjustmentDirectionLabel => 'Direction';
+
+  @override
+  String get cashAdjustmentInflow => 'Money added (in)';
+
+  @override
+  String get cashAdjustmentOutflow => 'Money taken out';
+
+  @override
+  String get cashAdjustmentReasonLabel => 'Reason';
+
+  @override
+  String get cashAdjustmentReasonHint =>
+      'e.g. Owner capital added, drawer correction';
+
+  @override
+  String get cashAdjustmentSaved => 'Adjustment recorded.';
+
+  @override
+  String get dailyCloseTitle => 'Daily cash closing';
+
+  @override
+  String get dailyCloseExpected => 'Expected cash';
+
+  @override
+  String get dailyCloseCounted => 'Counted cash';
+
+  @override
+  String get dailyCloseVarianceMatched => 'Exact match';
+
+  @override
+  String get dailyCloseVarianceExcess => 'Excess';
+
+  @override
+  String get dailyCloseVarianceShort => 'Short';
+
+  @override
+  String get dailyCloseDenominationsHeading => 'Notes & coins';
+
+  @override
+  String get dailyCloseClear => 'Clear';
+
+  @override
+  String get dailyCloseNoteLabel => 'Closing note (optional)';
+
+  @override
+  String get dailyCloseNoteHint => 'e.g. Verified at 9 PM before closing';
+
+  @override
+  String get dailyCloseSaveAction => 'Save cash closing';
+
+  @override
+  String get dailyCloseSaved => 'Daily cash closing saved.';
+
+  @override
+  String get dailyCloseDisclaimer =>
+      'Counting cash records a daily snapshot only. It does not change your cash book balance.';
+
+  @override
+  String get dailyCloseRecordAdjustment => 'Record cash adjustment';
+
+  @override
+  String dailyCloseRevision(int number) {
+    return 'Rev #$number';
+  }
+
+  @override
+  String get dailyCloseHistoryTitle => 'Recent closings';
+
+  @override
+  String get dailyCloseHistoryEmpty => 'No saved closings yet.';
+
+  @override
+  String get reportsTitle => 'Reports';
+
+  @override
+  String get reportsTabOverview => 'Overview';
+
+  @override
+  String get reportsTabOutstanding => 'Outstanding';
+
+  @override
+  String get reportsTabAging => 'Aging';
+
+  @override
+  String get reportsTabExpenses => 'Expenses';
+
+  @override
+  String get reportsPeriodToday => 'Today';
+
+  @override
+  String get reportsPeriod7d => '7 days';
+
+  @override
+  String get reportsPeriod30d => '30 days';
+
+  @override
+  String get reportsPeriodThisMonth => 'This month';
+
+  @override
+  String get reportsPeriodAll => 'All time';
+
+  @override
+  String get reportsCustomersFlow => 'Customer credit & collections';
+
+  @override
+  String get reportsSuppliersFlow => 'Supplier purchases & payments';
+
+  @override
+  String get reportsCreditGiven => 'Credit given';
+
+  @override
+  String get reportsCollected => 'Collected';
+
+  @override
+  String get reportsPurchases => 'Purchases';
+
+  @override
+  String get reportsPaid => 'Paid';
+
+  @override
+  String get reportsShopExpenses => 'Shop expenses';
+
+  @override
+  String get reportsOutstandingNone => 'Everyone is settled right now.';
+
+  @override
+  String get reportsCustomerDuesHeading => 'Customers owe you';
+
+  @override
+  String get reportsCustomerAdvancesHeading => 'Customer advances';
+
+  @override
+  String get reportsSupplierDuesHeading => 'You owe suppliers';
+
+  @override
+  String get reportsSupplierAdvancesHeading => 'Supplier advances';
+
+  @override
+  String get reportsAgingBucket0To7 => '0–7 days';
+
+  @override
+  String get reportsAgingBucket8To15 => '8–15 days';
+
+  @override
+  String get reportsAgingBucket16To30 => '16–30 days';
+
+  @override
+  String get reportsAgingBucketOver30 => 'Over 30 days';
+
+  @override
+  String reportsAgingChargesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count open bills',
+      one: '1 open bill',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get reportsAgingSubtitle =>
+      'Aged by bill due date (or entry date when no due date was set).';
+
+  @override
+  String get reportsAgingEmpty => 'No open unpaid bills.';
+
+  @override
+  String get reportsExpensesEmpty => 'No expenses recorded in this period.';
+
+  @override
+  String reportsExpenseEntriesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count entries',
+      one: '1 entry',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get receiptStampPaid => 'PAID';
+
+  @override
+  String get receiptStampCredit => 'CREDIT BILL';
+
+  @override
+  String get receiptStampPurchase => 'PURCHASE';
+
+  @override
+  String get receiptStampExpense => 'EXPENSE';
+
+  @override
+  String get receiptStampReversed => 'REVERSED';
+
+  @override
+  String get receiptStampOpening => 'OPENING';
+
+  @override
+  String get receiptStampAdjusted => 'ADJUSTED';
+
+  @override
+  String get receiptStampTallied => 'TALLIED';
+
+  @override
+  String get receiptStampExcess => 'EXCESS';
+
+  @override
+  String get receiptStampShort => 'SHORT';
+
+  @override
+  String get receiptHeaderSlip => 'Digital bill slip';
+
+  @override
+  String receiptNumberLabel(String id) {
+    return 'Slip #$id';
+  }
+
+  @override
+  String get actionCopyReceipt => 'Copy bill slip';
+
+  @override
+  String get receiptCopied =>
+      'Bill receipt copied — paste into WhatsApp or SMS.';
+
+  @override
+  String get actionCopyReminder => 'Copy reminder';
+
+  @override
+  String get reminderCopied =>
+      'Payment reminder copied — paste into WhatsApp or SMS.';
+
+  @override
+  String reminderTemplate(String partyName, String shopName, String amount) {
+    return 'Namaste $partyName, your balance at $shopName is $amount. Thank you!';
+  }
+
+  @override
+  String get tooltipHideBalances => 'Hide balances';
+
+  @override
+  String get tooltipShowBalances => 'Show balances';
+
+  @override
+  String homeOverdueTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count overdue bills',
+      one: '1 overdue bill',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get homeOverdueAction => 'Review';
+
+  @override
+  String get calculatorTitle => 'Bill calculator';
+
+  @override
+  String get calculatorTooltip => 'Open bill calculator';
+
+  @override
+  String get calculatorIncludeBreakdown => 'Add item breakdown to note';
+
+  @override
+  String calculatorUseAmount(String amount) {
+    return 'Use $amount';
+  }
+
+  @override
+  String get calculatorEmptyHint => 'Tap numbers to total a bill';
+
+  @override
+  String get khataBookLabel => 'Bahi-Khata';
+
+  @override
+  String get khataSupplierBookLabel => 'Supplier book';
+
+  @override
+  String get zReportTitle => 'Day-end cash slip';
+
+  @override
+  String get settingsVisualStyle => 'Visual style';
+
+  @override
+  String get visualStyleNormal => 'Normal';
+
+  @override
+  String get visualStyleNormalHint => 'Clean solid cards and crisp contrast';
+
+  @override
+  String get visualStyleGlass => 'Liquid Glass';
+
+  @override
+  String get visualStyleGlassHint => 'Frosted glass surfaces and floating dock';
+
+  @override
+  String get sampleDataTryAction => 'Try with sample shop data';
+
+  @override
+  String get sampleDataLoadTitle => 'Load sample shop data';
+
+  @override
+  String get sampleDataLoadSubtitle =>
+      'Add example customers, bills, expenses and cash count';
+
+  @override
+  String get sampleDataConfirmTitle => 'Load sample shop data?';
+
+  @override
+  String get sampleDataConfirmBody =>
+      'This adds example customers, suppliers, bills, shop expenses and a daily cash count so you can explore every screen offline. You can erase all data anytime from Reset app data.';
+
+  @override
+  String get sampleDataConfirmAction => 'Load sample data';
+
+  @override
+  String get sampleDataLoadedMessage =>
+      'Sample shop data loaded — explore Home, Parties, Cash Book and Reports.';
+
+  @override
+  String get sampleDataLoading => 'Setting up sample shop…';
 }

@@ -20,6 +20,9 @@ abstract final class AppRoutes {
   static const String partyDetailPattern = '/party/:id';
   static const String partyEditPattern = '/party/:id/edit';
   static const String shopProfile = '/shop-profile';
+  static const String expenseNew = '/expense/new';
+  static const String cashBook = '/cash-book';
+  static const String dailyClose = '/daily-close';
 
   /// Debug builds only.
   static const String gallery = '/gallery';

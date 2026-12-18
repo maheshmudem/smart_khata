@@ -90,6 +90,9 @@ class PartiesListCubit extends Cubit<PartiesListState> {
   void filter(PartyListFilter filter) =>
       _requery(state.query.copyWith(filter: filter, limit: pageSize));
 
+  void sortBy(PartyListSort sort) =>
+      _requery(state.query.copyWith(sort: sort, limit: pageSize));
+
   void loadMore() =>
       _requery(state.query.copyWith(limit: state.query.limit + pageSize));
 

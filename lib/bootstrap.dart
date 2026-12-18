@@ -8,10 +8,12 @@ import 'package:smart_khata/app/app.dart';
 import 'package:smart_khata/app/app_bloc_observer.dart';
 import 'package:smart_khata/app/di/injection.dart';
 import 'package:smart_khata/app/localization/locale_cubit.dart';
+import 'package:smart_khata/app/theme/theme_cubit.dart';
 import 'package:smart_khata/core/date_time/shop_time_zone.dart';
 import 'package:smart_khata/core/errors/result.dart';
 import 'package:smart_khata/core/logging/app_logger.dart';
 import 'package:smart_khata/core/theme/app_tokens.dart';
+import 'package:smart_khata/core/theme/app_ui_style.dart';
 import 'package:smart_khata/core/widgets/l10n_extensions.dart';
 import 'package:smart_khata/features/settings/domain/settings_repository.dart';
 import 'package:smart_khata/features/shop/domain/shop_repository.dart';
@@ -58,6 +60,8 @@ Future<void> _start(AppLogger logger) async {
   final settings = getIt<SettingsRepository>();
   final localeResult = await settings.readLocaleCode();
   final onboardingResult = await settings.isOnboardingComplete();
+  final themeResult = await settings.readThemeModeCode();
+  final uiStyleResult = await settings.readUiStyleCode();
   final shopResult = await getIt<ShopRepository>().getShop();
 
   if (localeResult case Ok(value: final savedCode)) {
@@ -74,6 +78,8 @@ Future<void> _start(AppLogger logger) async {
             deviceLocale: PlatformDispatcher.instance.locale,
           ),
           onboardingComplete: onboardingComplete,
+          initialThemeMode: AppThemeModes.resolve(themeResult.valueOrNull),
+          initialUiStyle: AppUiStyles.resolve(uiStyleResult.valueOrNull),
           onAppReset: () => unawaited(_restartAfterReset(logger)),
         ),
       );

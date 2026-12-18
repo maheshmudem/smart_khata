@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:smart_khata/core/errors/load_state.dart';
+import 'package:smart_khata/core/theme/app_icons.dart';
 import 'package:smart_khata/core/theme/app_tokens.dart';
 import 'package:smart_khata/core/widgets/app_buttons.dart';
 import 'package:smart_khata/core/widgets/app_cards.dart';
@@ -22,6 +23,7 @@ class ShopFormView extends StatelessWidget {
     required this.onSaved,
     this.header,
     this.showOpeningCash = false,
+    this.secondaryAction,
     super.key,
   });
 
@@ -29,6 +31,10 @@ class ShopFormView extends StatelessWidget {
   final VoidCallback onSaved;
   final Widget? header;
   final bool showOpeningCash;
+
+  /// Optional secondary CTA displayed below the primary submit button (used
+  /// by onboarding setup for one-tap sample shop data).
+  final Widget? secondaryAction;
 
   @override
   Widget build(BuildContext context) {
@@ -46,6 +52,7 @@ class ShopFormView extends StatelessWidget {
             header: header,
             submitLabel: submitLabel,
             showOpeningCash: showOpeningCash && !state.hasExistingShop,
+            secondaryAction: secondaryAction,
           ),
         );
       },
@@ -59,16 +66,19 @@ class _Fields extends StatelessWidget {
     required this.header,
     required this.submitLabel,
     required this.showOpeningCash,
+    required this.secondaryAction,
   });
 
   final ShopFormState state;
   final Widget? header;
   final String submitLabel;
   final bool showOpeningCash;
+  final Widget? secondaryAction;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final scheme = Theme.of(context).colorScheme;
     final bloc = context.read<ShopFormBloc>();
     final input = state.input;
     final errors = state.errors;
@@ -97,6 +107,8 @@ class _Fields extends StatelessWidget {
                   children: [
                     AppTextField(
                       label: l10n.shopNameLabel,
+                      leadingIcon: AppIcons.shop,
+                      leadingTint: scheme.primary,
                       initialValue: input.name,
                       isRequired: true,
                       autofocus: input.name.isEmpty,
@@ -109,7 +121,7 @@ class _Fields extends StatelessWidget {
                     const SizedBox(height: AppSpacing.md),
                     // INR is fixed in V1: shown as a fact, not a field.
                     InfoRow(
-                      icon: Icons.currency_rupee_rounded,
+                      icon: AppIcons.rupee,
                       label: l10n.currencyLabel,
                       value: l10n.currencyValue,
                     ),
@@ -132,6 +144,8 @@ class _Fields extends StatelessWidget {
                   children: [
                     AppTextField(
                       label: l10n.ownerNameLabel,
+                      leadingIcon: AppIcons.user,
+                      leadingTint: scheme.primary,
                       initialValue: input.ownerName,
                       textCapitalization: TextCapitalization.words,
                       textInputAction: TextInputAction.next,
@@ -141,6 +155,8 @@ class _Fields extends StatelessWidget {
                     const SizedBox(height: AppSpacing.md),
                     AppTextField(
                       label: l10n.phoneLabel,
+                      leadingIcon: AppIcons.phone,
+                      leadingTint: scheme.secondary,
                       initialValue: input.phone,
                       keyboardType: TextInputType.phone,
                       textInputAction: TextInputAction.next,
@@ -154,6 +170,8 @@ class _Fields extends StatelessWidget {
                     const SizedBox(height: AppSpacing.md),
                     AppTextField(
                       label: l10n.addressLabel,
+                      leadingIcon: AppIcons.mapPin,
+                      leadingTint: scheme.tertiary,
                       initialValue: input.address,
                       textCapitalization: TextCapitalization.sentences,
                       maxLines: 2,
@@ -163,6 +181,8 @@ class _Fields extends StatelessWidget {
                     const SizedBox(height: AppSpacing.md),
                     AppTextField(
                       label: l10n.localityLabel,
+                      leadingIcon: AppIcons.building,
+                      leadingTint: scheme.onSurfaceVariant,
                       initialValue: input.locality,
                       textCapitalization: TextCapitalization.words,
                       maxLength: 80,
@@ -185,6 +205,10 @@ class _Fields extends StatelessWidget {
               isLoading: state.status == SubmitStatus.submitting,
               onPressed: () => bloc.add(const ShopFormSubmitted()),
             ),
+            if (secondaryAction != null) ...[
+              const SizedBox(height: AppSpacing.sm),
+              secondaryAction!,
+            ],
           ],
         ),
       ],

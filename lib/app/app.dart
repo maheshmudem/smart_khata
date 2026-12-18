@@ -5,7 +5,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:smart_khata/app/localization/locale_cubit.dart';
 import 'package:smart_khata/app/router/app_router.dart';
+import 'package:smart_khata/app/theme/theme_cubit.dart';
+import 'package:smart_khata/app/theme/ui_style_cubit.dart';
 import 'package:smart_khata/core/theme/app_theme.dart';
+import 'package:smart_khata/core/theme/app_ui_style.dart';
 import 'package:smart_khata/core/widgets/l10n_extensions.dart';
 import 'package:smart_khata/core/widgets/state_views.dart';
 import 'package:smart_khata/features/onboarding/presentation/cubit/onboarding_cubit.dart';
@@ -19,6 +22,8 @@ class SmartKhataApp extends StatefulWidget {
     required this.initialLocale,
     required this.onboardingComplete,
     required this.onAppReset,
+    this.initialThemeMode = ThemeMode.system,
+    this.initialUiStyle = UiStyle.glass,
     super.key,
   });
 
@@ -28,6 +33,8 @@ class SmartKhataApp extends StatefulWidget {
   final SettingsRepository settings;
   final Locale initialLocale;
   final bool onboardingComplete;
+  final ThemeMode initialThemeMode;
+  final UiStyle initialUiStyle;
 
   @override
   State<SmartKhataApp> createState() => _SmartKhataAppState();
@@ -42,6 +49,14 @@ class _SmartKhataAppState extends State<SmartKhataApp> {
     settings: widget.settings,
     isComplete: widget.onboardingComplete,
   );
+  late final ThemeCubit _themeCubit = ThemeCubit(
+    settings: widget.settings,
+    initialMode: widget.initialThemeMode,
+  );
+  late final UiStyleCubit _uiStyleCubit = UiStyleCubit(
+    settings: widget.settings,
+    initialStyle: widget.initialUiStyle,
+  );
   late final GoRouter _router = createAppRouter(
     onboarding: _onboardingCubit,
     onAppReset: widget.onAppReset,
@@ -53,6 +68,8 @@ class _SmartKhataAppState extends State<SmartKhataApp> {
     // Cubit.close is async; nothing awaits the root widget's disposal.
     unawaited(_localeCubit.close());
     unawaited(_onboardingCubit.close());
+    unawaited(_themeCubit.close());
+    unawaited(_uiStyleCubit.close());
     super.dispose();
   }
 
@@ -62,17 +79,30 @@ class _SmartKhataAppState extends State<SmartKhataApp> {
       providers: [
         BlocProvider.value(value: _localeCubit),
         BlocProvider.value(value: _onboardingCubit),
+        BlocProvider.value(value: _themeCubit),
+        BlocProvider.value(value: _uiStyleCubit),
       ],
       child: BlocBuilder<LocaleCubit, Locale>(
-        builder: (context, locale) => MaterialApp.router(
-          onGenerateTitle: (context) => context.l10n.appTitle,
-          debugShowCheckedModeBanner: false,
-          theme: AppTheme.light,
-          darkTheme: AppTheme.dark,
-          locale: locale,
-          supportedLocales: AppLocales.supported,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          routerConfig: _router,
+        builder: (context, locale) => BlocBuilder<ThemeCubit, ThemeMode>(
+          builder: (context, themeMode) => BlocBuilder<UiStyleCubit, UiStyle>(
+            builder: (context, uiStyle) => MaterialApp.router(
+              onGenerateTitle: (context) => context.l10n.appTitle,
+              debugShowCheckedModeBanner: false,
+              theme: AppTheme.forStyle(
+                brightness: Brightness.light,
+                style: uiStyle,
+              ),
+              darkTheme: AppTheme.forStyle(
+                brightness: Brightness.dark,
+                style: uiStyle,
+              ),
+              themeMode: themeMode,
+              locale: locale,
+              supportedLocales: AppLocales.supported,
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              routerConfig: _router,
+            ),
+          ),
         ),
       ),
     );

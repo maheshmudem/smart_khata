@@ -286,5 +286,239 @@
     "placeholders": {
       "amount": {"type": "String"}
     }
-  }
+  },
+  "settingsAppearance": "Appearance",
+  "themeSystem": "System default",
+  "themeLight": "Light",
+  "themeDark": "Dark",
+  "homeCashInDrawer": "Cash in drawer",
+  "homeBankAndUpi": "Bank and UPI",
+  "homeAccountsCount": "{count, plural, =1{1 account} other{{count} accounts}}",
+  "@homeAccountsCount": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "homeQuickActions": "Quick actions",
+  "homeSeeAll": "View parties",
+  "sortLabel": "Sort",
+  "sortAuto": "Default",
+  "sortHighestDue": "Highest due first",
+  "sortNameAZ": "Name (A to Z)",
+  "sortRecent": "Recently active",
+  "quickFullDue": "Full due",
+  "dueTomorrow": "Tomorrow",
+  "dueInDays": "In {days} days",
+  "@dueInDays": {
+    "placeholders": {
+      "days": {"type": "int"}
+    }
+  },
+  "duePickDate": "Pick date",
+  "creditLimitLabel": "Credit limit",
+  "creditLimitExceeded": "Over limit by {amount}",
+  "@creditLimitExceeded": {
+    "placeholders": {
+      "amount": {"type": "String"}
+    }
+  },
+  "phoneCopied": "Phone number copied",
+  "actionCopyNumber": "Copy number",
+  "moreSectionBooks": "Shop books",
+  "navCashBook": "Cash book",
+  "navCashBookSubtitle": "Cash drawer, Bank and UPI inflows and outflows",
+  "actionDailyClose": "Daily cash close",
+  "actionDailyCloseSubtitle": "Count notes and coins against expected cash",
+  "actionAddExpense": "Add expense",
+  "moreVaultTitle": "Offline ledger vault",
+  "moreVaultSubtitle": "Stored privately on this phone. Works without internet.",
+  "partiesSwipeHint": "Swipe right for payment, left for credit",
+  "partiesAccountSummary": "{count, plural, =1{1 account} other{{count} accounts}}",
+  "@partiesAccountSummary": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "ledgerReversedBadge": "Reversed",
+  "txnExpense": "Shop expense",
+  "txnReversal": "Reversal",
+  "txnCashAdjustment": "Cash adjustment",
+  "txnBankAdjustment": "Bank adjustment",
+  "txnDetailTitle": "Entry details",
+  "txnEffectiveDate": "Entry date",
+  "txnRecordedAt": "Recorded at",
+  "txnAccount": "Account",
+  "txnParty": "Party",
+  "txnNote": "Note",
+  "txnAllocations": "Applied to open bills",
+  "txnReversedBanner": "This entry was reversed. Its original record stays for your audit trail.",
+  "txnReversalNotice": "This entry reverses an earlier transaction.",
+  "actionReverseEntry": "Reverse this entry",
+  "reverseTitle": "Reverse entry?",
+  "reverseSubtitle": "Smart Khata never deletes posted records. Reversing adds an equal opposite entry and releases any linked bill allocations.",
+  "reverseReasonLabel": "Reason for reversal",
+  "reverseReasonHint": "e.g. Wrong amount entered",
+  "reversePresetWrongAmount": "Wrong amount",
+  "reversePresetWrongParty": "Wrong party",
+  "reversePresetDuplicate": "Duplicate entry",
+  "reversePresetCancelled": "Order cancelled",
+  "reverseConfirmAction": "Confirm reversal",
+  "reverseSaved": "Entry reversed. Balances updated.",
+  "errorAlreadyReversed": "This entry has already been reversed.",
+  "errorCannotReverseReversal": "A reversal entry cannot be reversed again.",
+  "errorReasonRequired": "Please enter a reason to continue.",
+  "expenseFormTitle": "Add shop expense",
+  "expenseCategoryLabel": "Category",
+  "expenseCategoryRequired": "Choose a category.",
+  "expenseAddCategory": "New category",
+  "expenseNewCategoryTitle": "Add expense category",
+  "expenseNewCategoryHint": "e.g. Internet, Petrol, Cleaning",
+  "expensePayeeLabel": "Paid to (optional)",
+  "expensePayeeHint": "e.g. Landlord, Electricity board",
+  "expenseSaved": "Expense saved.",
+  "cashBookTitle": "Cash book",
+  "cashBookOpening": "Opening balance",
+  "cashBookInflows": "Money in",
+  "cashBookOutflows": "Money out",
+  "cashBookEmpty": "No cash or bank movements in this period.",
+  "cashBookPeriodToday": "Today",
+  "cashBookPeriod7d": "7 days",
+  "cashBookPeriod30d": "30 days",
+  "cashBookPeriodAll": "All time",
+  "actionCashAdjustment": "Adjustment",
+  "cashAdjustmentTitle": "Record cash adjustment",
+  "cashAdjustmentSubtitle": "Adjust the account when cash was added or taken out outside normal bills or expenses. Reason is required.",
+  "cashAdjustmentDirectionLabel": "Direction",
+  "cashAdjustmentInflow": "Money added (in)",
+  "cashAdjustmentOutflow": "Money taken out",
+  "cashAdjustmentReasonLabel": "Reason",
+  "cashAdjustmentReasonHint": "e.g. Owner capital added, drawer correction",
+  "cashAdjustmentSaved": "Adjustment recorded.",
+  "dailyCloseTitle": "Daily cash closing",
+  "dailyCloseExpected": "Expected cash",
+  "dailyCloseCounted": "Counted cash",
+  "dailyCloseVarianceMatched": "Exact match",
+  "dailyCloseVarianceExcess": "Excess",
+  "dailyCloseVarianceShort": "Short",
+  "dailyCloseDenominationsHeading": "Notes & coins",
+  "dailyCloseClear": "Clear",
+  "dailyCloseNoteLabel": "Closing note (optional)",
+  "dailyCloseNoteHint": "e.g. Verified at 9 PM before closing",
+  "dailyCloseSaveAction": "Save cash closing",
+  "dailyCloseSaved": "Daily cash closing saved.",
+  "dailyCloseDisclaimer": "Counting cash records a daily snapshot only. It does not change your cash book balance.",
+  "dailyCloseRecordAdjustment": "Record cash adjustment",
+  "dailyCloseRevision": "Rev #{number}",
+  "@dailyCloseRevision": {
+    "placeholders": {
+      "number": {"type": "int"}
+    }
+  },
+  "dailyCloseHistoryTitle": "Recent closings",
+  "dailyCloseHistoryEmpty": "No saved closings yet.",
+  "reportsTitle": "Reports",
+  "reportsTabOverview": "Overview",
+  "reportsTabOutstanding": "Outstanding",
+  "reportsTabAging": "Aging",
+  "reportsTabExpenses": "Expenses",
+  "reportsPeriodToday": "Today",
+  "reportsPeriod7d": "7 days",
+  "reportsPeriod30d": "30 days",
+  "reportsPeriodThisMonth": "This month",
+  "reportsPeriodAll": "All time",
+  "reportsCustomersFlow": "Customer credit & collections",
+  "reportsSuppliersFlow": "Supplier purchases & payments",
+  "reportsCreditGiven": "Credit given",
+  "reportsCollected": "Collected",
+  "reportsPurchases": "Purchases",
+  "reportsPaid": "Paid",
+  "reportsShopExpenses": "Shop expenses",
+  "reportsOutstandingNone": "Everyone is settled right now.",
+  "reportsCustomerDuesHeading": "Customers owe you",
+  "reportsCustomerAdvancesHeading": "Customer advances",
+  "reportsSupplierDuesHeading": "You owe suppliers",
+  "reportsSupplierAdvancesHeading": "Supplier advances",
+  "reportsAgingBucket0To7": "0–7 days",
+  "reportsAgingBucket8To15": "8–15 days",
+  "reportsAgingBucket16To30": "16–30 days",
+  "reportsAgingBucketOver30": "Over 30 days",
+  "reportsAgingChargesCount": "{count, plural, =1{1 open bill} other{{count} open bills}}",
+  "@reportsAgingChargesCount": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "reportsAgingSubtitle": "Aged by bill due date (or entry date when no due date was set).",
+  "reportsAgingEmpty": "No open unpaid bills.",
+  "reportsExpensesEmpty": "No expenses recorded in this period.",
+  "reportsExpenseEntriesCount": "{count, plural, =1{1 entry} other{{count} entries}}",
+  "@reportsExpenseEntriesCount": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "receiptStampPaid": "PAID",
+  "receiptStampCredit": "CREDIT BILL",
+  "receiptStampPurchase": "PURCHASE",
+  "receiptStampExpense": "EXPENSE",
+  "receiptStampReversed": "REVERSED",
+  "receiptStampOpening": "OPENING",
+  "receiptStampAdjusted": "ADJUSTED",
+  "receiptStampTallied": "TALLIED",
+  "receiptStampExcess": "EXCESS",
+  "receiptStampShort": "SHORT",
+  "receiptHeaderSlip": "Digital bill slip",
+  "receiptNumberLabel": "Slip #{id}",
+  "@receiptNumberLabel": {
+    "placeholders": {
+      "id": {"type": "String"}
+    }
+  },
+  "actionCopyReceipt": "Copy bill slip",
+  "receiptCopied": "Bill receipt copied — paste into WhatsApp or SMS.",
+  "actionCopyReminder": "Copy reminder",
+  "reminderCopied": "Payment reminder copied — paste into WhatsApp or SMS.",
+  "reminderTemplate": "Namaste {partyName}, your balance at {shopName} is {amount}. Thank you!",
+  "@reminderTemplate": {
+    "placeholders": {
+      "partyName": {"type": "String"},
+      "shopName": {"type": "String"},
+      "amount": {"type": "String"}
+    }
+  },
+  "tooltipHideBalances": "Hide balances",
+  "tooltipShowBalances": "Show balances",
+  "homeOverdueTitle": "{count, plural, =1{1 overdue bill} other{{count} overdue bills}}",
+  "@homeOverdueTitle": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "homeOverdueAction": "Review",
+  "calculatorTitle": "Bill calculator",
+  "calculatorTooltip": "Open bill calculator",
+  "calculatorIncludeBreakdown": "Add item breakdown to note",
+  "calculatorUseAmount": "Use {amount}",
+  "@calculatorUseAmount": {
+    "placeholders": {
+      "amount": {"type": "String"}
+    }
+  },
+  "calculatorEmptyHint": "Tap numbers to total a bill",
+  "khataBookLabel": "Bahi-Khata",
+  "khataSupplierBookLabel": "Supplier book",
+  "zReportTitle": "Day-end cash slip",
+  "settingsVisualStyle": "Visual style",
+  "visualStyleNormal": "Normal",
+  "visualStyleNormalHint": "Clean solid cards and crisp contrast",
+  "visualStyleGlass": "Liquid Glass",
+  "visualStyleGlassHint": "Frosted glass surfaces and floating dock",
+  "sampleDataTryAction": "Try with sample shop data",
+  "sampleDataLoadTitle": "Load sample shop data",
+  "sampleDataLoadSubtitle": "Add example customers, bills, expenses and cash count",
+  "sampleDataConfirmTitle": "Load sample shop data?",
+  "sampleDataConfirmBody": "This adds example customers, suppliers, bills, shop expenses and a daily cash count so you can explore every screen offline. You can erase all data anytime from Reset app data.",
+  "sampleDataConfirmAction": "Load sample data",
+  "sampleDataLoadedMessage": "Sample shop data loaded — explore Home, Parties, Cash Book and Reports.",
+  "sampleDataLoading": "Setting up sample shop…"
 }

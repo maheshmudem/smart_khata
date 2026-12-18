@@ -164,7 +164,7 @@ void main() {
     expect(find.text('Ravi Kumar'), findsOneWidget);
   });
 
-  testWidgets('Quick Add opens a sheet; entries not built yet say so', (
+  testWidgets('Quick Add opens a sheet and launches live forms cleanly', (
     tester,
   ) async {
     await pumpSmartKhata(tester, onboarded: true);
@@ -179,7 +179,7 @@ void main() {
     expect(find.text(en.quickAddTitle), findsOneWidget);
     expect(find.text(en.quickAddGiveCredit), findsOneWidget);
 
-    // Expenses arrive with the cash book; the row says so.
+    // Choosing Add expense opens the real Expense form; nothing is posted yet.
     await tester.scrollUntilVisible(
       find.text(en.quickAddExpense),
       200,
@@ -187,13 +187,14 @@ void main() {
     );
     await tester.tap(find.text(en.quickAddExpense));
     await tester.pumpAndSettle();
-    expect(find.text(en.comingSoonMessage), findsOneWidget);
-    // Still on the More tab underneath; nothing was posted.
-    expect(tester.widget<NavigationBar>(bar).selectedIndex, 4);
+    expect(find.text(en.expenseFormTitle), findsOneWidget);
     expect(
       await database.scalar('SELECT COUNT(*) FROM financial_transactions'),
       0,
     );
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(tester.widget<NavigationBar>(bar).selectedIndex, 4);
   });
 
   testWidgets('give credit, then receive more: balance becomes an advance', (
@@ -278,6 +279,9 @@ void main() {
       200,
       scrollable: find.byType(Scrollable).first,
     );
+    // Lift the bottom card clear of the floating Liquid Glass dock.
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -120));
+    await tester.pumpAndSettle();
     await tester.tap(find.text(en.resetTitle));
     await tester.pumpAndSettle();
     expect(find.text(en.resetStep1Title), findsOneWidget);

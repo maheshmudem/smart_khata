@@ -99,6 +99,15 @@ enum BusinessRule {
 
   /// Each party account has at most one opening balance (FR-PAR-008).
   openingBalanceAlreadySet,
+
+  /// A transaction can be fully reversed only once (schema 3.4).
+  alreadyReversed,
+
+  /// A reversal transaction cannot itself be reversed.
+  cannotReverseReversal,
+
+  /// Reversals and adjustments require a written reason (FR-LED-009).
+  reasonRequired,
 }
 
 /// The device has no room left to save.

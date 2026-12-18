@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -5,26 +7,32 @@ import 'package:intl/intl.dart';
 import 'package:smart_khata/app/router/app_routes.dart';
 import 'package:smart_khata/core/date_time/business_date.dart';
 import 'package:smart_khata/core/date_time/shop_time_zone.dart';
-import 'package:smart_khata/core/domain/balance_kind.dart';
 import 'package:smart_khata/core/domain/ledger_enums.dart';
 import 'package:smart_khata/core/errors/load_state.dart';
 import 'package:smart_khata/core/money/money.dart';
 import 'package:smart_khata/core/money/money_formatter.dart';
 import 'package:smart_khata/core/theme/app_colors.dart';
+import 'package:smart_khata/core/theme/app_haptics.dart';
+import 'package:smart_khata/core/theme/app_icons.dart';
 import 'package:smart_khata/core/theme/app_theme.dart';
 import 'package:smart_khata/core/theme/app_tokens.dart';
+import 'package:smart_khata/core/theme/app_ui_style.dart';
 import 'package:smart_khata/core/widgets/app_buttons.dart';
 import 'package:smart_khata/core/widgets/app_cards.dart';
+import 'package:smart_khata/core/widgets/khata_book_card.dart';
 import 'package:smart_khata/core/widgets/l10n_extensions.dart';
+import 'package:smart_khata/core/widgets/liquid_glass.dart';
 import 'package:smart_khata/core/widgets/money_text.dart';
 import 'package:smart_khata/core/widgets/state_views.dart';
+import 'package:smart_khata/core/widgets/tactile_scale.dart';
 import 'package:smart_khata/features/dashboard/domain/dashboard.dart';
 import 'package:smart_khata/features/dashboard/presentation/home_cubit.dart';
 import 'package:smart_khata/features/ledger/domain/entry_type.dart';
 
-/// WF-010: Home. What customers owe and what the shop owes suppliers are
-/// separate figures and are never combined; there is no profit figure
-/// (PRD 9.5).
+/// WF-010: Home Dashboard — Precision Merchant Ledger command center.
+///
+/// Customer receivables and supplier payables are strictly separate and never
+/// combined; there is no profit calculation in V1 (PRD 9.5).
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
 
@@ -32,7 +40,7 @@ class HomePage extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final state = context.watch<HomeCubit>().state;
-    return Scaffold(
+    return AppScaffold(
       body: switch (state) {
         Loading() => const SafeArea(child: LoadingView()),
         LoadFailed() => SafeArea(
@@ -47,52 +55,253 @@ class HomePage extends StatelessWidget {
   }
 }
 
-class _Dashboard extends StatelessWidget {
+class _Dashboard extends StatefulWidget {
   const _Dashboard({required this.summary});
 
   final DashboardSummary summary;
 
   @override
+  State<_Dashboard> createState() => _DashboardState();
+}
+
+class _DashboardState extends State<_Dashboard> {
+  bool _hideBalances = false;
+
+  void _togglePrivacy() {
+    AppHaptics.selection();
+    setState(() => _hideBalances = !_hideBalances);
+  }
+
+  @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return ListView(
-      padding: EdgeInsets.zero,
+    final summary = widget.summary;
+    return SafeArea(
+      bottom: false,
+      child: ListView(
+        padding: EdgeInsets.fromLTRB(
+          AppSpacing.lg,
+          AppSpacing.sm,
+          AppSpacing.lg,
+          shellBottomPadding(context),
+        ),
+        children: [
+          _HeroHeader(
+            summary: summary,
+            hideBalances: _hideBalances,
+            onTogglePrivacy: _togglePrivacy,
+          ),
+          if (summary.overdueCount > 0) ...[
+            const SizedBox(height: AppSpacing.sm + 2),
+            _OverdueAlertStrip(
+              count: summary.overdueCount,
+              total: summary.overdueTotal,
+              hideBalances: _hideBalances,
+            ),
+          ],
+          const SizedBox(height: AppSpacing.md),
+          const _QuickActionDeck(),
+          const SizedBox(height: AppSpacing.md),
+          if (summary.hasNoParties)
+            const _FirstRunCard()
+          else ...[
+            SectionHeader(
+              title: l10n.homeToday,
+              padding: const EdgeInsets.only(bottom: AppSpacing.xs + 2),
+            ),
+            _TodayLedgerPulse(summary: summary),
+          ],
+          SectionHeader(
+            title: l10n.homeRecentActivity,
+            actionLabel: summary.hasNoParties ? null : l10n.homeSeeAll,
+            onAction: () => context.go(AppRoutes.parties),
+          ),
+          _RecentActivity(items: summary.recent),
+        ],
+      ),
+    );
+  }
+}
+
+/// Clean shop bar with counter privacy toggle + signature bound Bahi-Khata
+/// ledger book card with separate Customer & Supplier totals and Cash Drawer.
+class _HeroHeader extends StatelessWidget {
+  const _HeroHeader({
+    required this.summary,
+    required this.hideBalances,
+    required this.onTogglePrivacy,
+  });
+
+  final DashboardSummary summary;
+  final bool hideBalances;
+  final VoidCallback onTogglePrivacy;
+
+  static const String _masked = '₹ •••••';
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final l10n = context.l10n;
+    final today = summary.today;
+    final dateText = DateFormat.MMMEd(
+      Localizations.localeOf(context).toLanguageTag(),
+    ).format(DateTime.utc(today.year, today.month, today.day));
+
+    String? advanceNote(Money advance) {
+      if (advance.isZero) return null;
+      return l10n.homeAdvanceNote(
+        hideBalances ? _masked : MoneyFormatter.format(advance),
+      );
+    }
+
+    final customers = summary.customers;
+    final suppliers = summary.suppliers;
+    final customersOwe = hideBalances
+        ? _masked
+        : MoneyFormatter.format(customers.owed);
+    final youOwe = hideBalances
+        ? _masked
+        : MoneyFormatter.format(suppliers.owed);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _HeroHeader(summary: summary),
-        // The action card overlaps the bottom of the header.
-        Transform.translate(
-          offset: const Offset(0, -AppSpacing.xxl),
-          child: const Padding(
-            padding: EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-            child: _QuickActions(),
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+          child: Row(
+            children: [
+              IconMedallion(
+                icon: AppIcons.shop,
+                tint: scheme.primary,
+                size: 36,
+                iconSize: AppSizes.iconSm + 2,
+                filled: true,
+              ),
+              const SizedBox(width: AppSpacing.sm + 2),
+              Expanded(
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: AppSpacing.sm,
+                  runSpacing: AppSpacing.xs,
+                  children: [
+                    Semantics(
+                      header: true,
+                      child: Text(
+                        summary.shopName,
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: AppSpacing.xs + 2,
+                      children: [
+                        GlassPill(
+                          child: Text(
+                            dateText,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: scheme.onSurface,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                        Tooltip(
+                          message: hideBalances
+                              ? l10n.tooltipShowBalances
+                              : l10n.tooltipHideBalances,
+                          child: GlassPill(
+                            padding: const EdgeInsets.all(AppSpacing.xs + 3),
+                            onTap: onTogglePrivacy,
+                            child: Icon(
+                              hideBalances ? AppIcons.eyeOff : AppIcons.eye,
+                              size: AppSizes.iconSm,
+                              color: scheme.onSurface,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.lg,
-            0,
-            AppSpacing.lg,
-            AppSpacing.xxl,
-          ),
+        const SizedBox(height: AppSpacing.sm),
+        KhataBookCard(
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (summary.hasNoParties) const _FirstRunCard(),
-              if (!summary.hasNoParties) ...[
-                Semantics(
-                  header: true,
-                  child: Text(
-                    l10n.homeToday,
-                    style: Theme.of(context).textTheme.titleMedium,
+              Row(
+                children: [
+                  const Icon(
+                    AppIcons.creditGiven,
+                    size: 13,
+                    color: Color(0xFF93C5FD),
                   ),
+                  const SizedBox(width: AppSpacing.xs + 1),
+                  Expanded(
+                    child: Text(
+                      l10n.khataBookLabel,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: AppGradients.onGradientMuted,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 0.4,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: GlassTile(
+                        icon: AppIcons.receivable,
+                        accentColor: const Color(0xFF34D399),
+                        label: l10n.homeCustomersOweYou,
+                        value: customersOwe,
+                        footnote: advanceNote(customers.advance),
+                        semanticsLabel: l10n.amountSemantics(
+                          l10n.homeCustomersOweYou,
+                          MoneyFormatter.format(customers.owed),
+                        ),
+                        onTap: () => context.go(
+                          AppRoutes.partiesFor(PartyRole.customer),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: GlassTile(
+                        icon: AppIcons.payable,
+                        accentColor: const Color(0xFFFB7185),
+                        label: l10n.homeYouOweSuppliers,
+                        value: youOwe,
+                        footnote: advanceNote(suppliers.advance),
+                        semanticsLabel: l10n.amountSemantics(
+                          l10n.homeYouOweSuppliers,
+                          MoneyFormatter.format(suppliers.owed),
+                        ),
+                        onTap: () => context.go(
+                          AppRoutes.partiesFor(PartyRole.supplier),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: AppSpacing.sm),
-                _TodayRow(summary: summary),
-              ],
-              const SizedBox(height: AppSpacing.lg),
-              const _BackupWarning(),
-              SectionHeader(title: l10n.homeRecentActivity),
-              _RecentActivity(items: summary.recent),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              _CashDrawerStrip(
+                cashBalance: summary.cashBalance,
+                bankBalance: summary.bankBalance,
+                hideBalances: hideBalances,
+              ),
             ],
           ),
         ),
@@ -101,205 +310,304 @@ class _Dashboard extends StatelessWidget {
   }
 }
 
-/// The gradient top of Home: greeting, shop, date, and the two balances
-/// side by side, each named in words.
-class _HeroHeader extends StatelessWidget {
-  const _HeroHeader({required this.summary});
+/// Actionable overdue customer bills strip routing directly into Aging.
+class _OverdueAlertStrip extends StatelessWidget {
+  const _OverdueAlertStrip({
+    required this.count,
+    required this.total,
+    required this.hideBalances,
+  });
 
-  final DashboardSummary summary;
+  final int count;
+  final Money total;
+  final bool hideBalances;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final l10n = context.l10n;
-    final today = summary.today;
-    final dateText = DateFormat.MMMEd(
-      Localizations.localeOf(context).toLanguageTag(),
-    ).format(DateTime.utc(today.year, today.month, today.day));
-    final topInset = MediaQuery.paddingOf(context).top;
-
-    String? advanceNote(Money advance) => advance.isZero
-        ? null
-        : l10n.homeAdvanceNote(MoneyFormatter.format(advance));
-
-    final customers = summary.customers;
-    final suppliers = summary.suppliers;
-    final customersOwe = MoneyFormatter.format(customers.owed);
-    final youOwe = MoneyFormatter.format(suppliers.owed);
-
-    return GradientSurface(
-      raised: false,
-      borderRadius: const BorderRadius.vertical(
-        bottom: Radius.circular(AppRadius.xl + AppSpacing.xs),
-      ),
-      padding: EdgeInsets.fromLTRB(
-        AppSpacing.lg,
-        topInset + AppSpacing.lg,
-        AppSpacing.lg,
-        AppSpacing.xxl + AppSpacing.xl,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: AppSizes.avatar,
-                height: AppSizes.avatar,
-                decoration: BoxDecoration(
-                  color: AppGradients.onGradient.withValues(alpha: 0.18),
-                  borderRadius: AppRadius.control,
-                ),
-                child: const Icon(
-                  Icons.storefront_rounded,
-                  color: AppGradients.onGradient,
-                ),
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final semantic = context.semanticColors;
+    final isGlass = context.isLiquidGlass;
+    final rowContent = Row(
+      children: [
+        Icon(
+          AppIcons.clock,
+          size: AppSizes.iconSm,
+          color: semantic.warning,
+        ),
+        const SizedBox(width: AppSpacing.sm),
+        Expanded(
+          flex: 3,
+          child: Text(
+            l10n.homeOverdueTitle(count),
+            style: theme.textTheme.labelLarge?.copyWith(
+              color: scheme.onTertiaryContainer,
+            ),
+          ),
+        ),
+        const SizedBox(width: AppSpacing.sm),
+        Expanded(
+          flex: 2,
+          child: Align(
+            alignment: Alignment.centerRight,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                hideBalances ? '₹ •••••' : MoneyFormatter.format(total),
+                style: AppTheme.amountStyle(
+                  theme.textTheme.labelLarge,
+                )?.copyWith(color: semantic.warning),
               ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+            ),
+          ),
+        ),
+        const SizedBox(width: AppSpacing.xs),
+        Icon(
+          AppIcons.chevronRight,
+          size: AppSizes.iconXs,
+          color: semantic.warning,
+        ),
+      ],
+    );
+
+    void openReports() {
+      AppHaptics.selection();
+      context.go(AppRoutes.reports);
+    }
+
+    return TactileScale(
+      child: isGlass
+          ? GlassSurface(
+              borderRadius: BorderRadius.circular(AppRadius.pill),
+              tintColor: AppColors.brandAmberBright,
+              borderColor: semantic.warning.withValues(alpha: 0.45),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.md + 2,
+                vertical: AppSpacing.sm + 2,
+              ),
+              onTap: openReports,
+              child: rowContent,
+            )
+          : AppCard(
+              color: scheme.tertiaryContainer.withValues(alpha: 0.65),
+              borderColor: semantic.warning.withValues(alpha: 0.35),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.md,
+                vertical: AppSpacing.sm + 1,
+              ),
+              onTap: openReports,
+              child: rowContent,
+            ),
+    );
+  }
+}
+
+/// Live derived Cash & Bank balance ribbon embedded cleanly in the header.
+class _CashDrawerStrip extends StatelessWidget {
+  const _CashDrawerStrip({
+    required this.cashBalance,
+    required this.bankBalance,
+    required this.hideBalances,
+  });
+
+  final Money cashBalance;
+  final Money bankBalance;
+  final bool hideBalances;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final text = Theme.of(context).textTheme;
+    final isGlass = context.isLiquidGlass;
+    return Material(
+      type: MaterialType.transparency,
+      child: InkWell(
+        onTap: () {
+          AppHaptics.selection();
+          unawaited(context.push(AppRoutes.cashBook));
+        },
+        borderRadius: AppRadius.control,
+        child: Ink(
+          decoration: BoxDecoration(
+            gradient: isGlass
+                ? LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      Colors.white.withValues(alpha: 0.22),
+                      Colors.white.withValues(alpha: 0.08),
+                    ],
+                  )
+                : null,
+            color: isGlass
+                ? null
+                : AppGradients.onGradient.withValues(alpha: 0.08),
+            borderRadius: AppRadius.control,
+            border: Border.all(
+              color: AppGradients.onGradient.withValues(
+                alpha: isGlass ? 0.34 : 0.14,
+              ),
+              width: isGlass ? 1.1 : 1,
+            ),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.md,
+              vertical: AppSpacing.sm,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
                   children: [
-                    Text(
-                      l10n.homeWelcome,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: AppGradients.onGradientMuted,
-                      ),
+                    const Icon(
+                      AppIcons.cashBook,
+                      size: AppSizes.iconXs,
+                      color: AppGradients.onGradientMuted,
                     ),
-                    Semantics(
-                      header: true,
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      flex: 3,
                       child: Text(
-                        summary.shopName,
-                        style: theme.textTheme.titleLarge?.copyWith(
-                          color: AppGradients.onGradient,
-                          fontWeight: FontWeight.w700,
+                        l10n.homeCashInDrawer,
+                        style: text.labelMedium?.copyWith(
+                          color: AppGradients.onGradientMuted,
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
                     ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          DecoratedBox(
-            decoration: BoxDecoration(
-              color: AppGradients.onGradient.withValues(alpha: 0.14),
-              borderRadius: BorderRadius.circular(AppRadius.pill),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.md,
-                vertical: AppSpacing.xs,
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(
-                    Icons.calendar_today_rounded,
-                    size: AppSpacing.lg,
-                    color: AppGradients.onGradient,
-                  ),
-                  const SizedBox(width: AppSpacing.xs),
-                  Flexible(
-                    child: Text(
-                      dateText,
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        color: AppGradients.onGradient,
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      flex: 2,
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerRight,
+                          child: Text(
+                            hideBalances
+                                ? '₹ •••••'
+                                : MoneyFormatter.format(cashBalance),
+                            style: AppTheme.amountStyle(
+                              text.titleSmall,
+                            )?.copyWith(color: AppGradients.onGradient),
+                          ),
+                        ),
                       ),
                     ),
+                    const SizedBox(width: AppSpacing.xs),
+                    const Icon(
+                      AppIcons.chevronRight,
+                      size: AppSizes.iconXs,
+                      color: AppGradients.onGradientMuted,
+                    ),
+                  ],
+                ),
+                if (!bankBalance.isZero) ...[
+                  const SizedBox(height: AppSpacing.xs),
+                  Row(
+                    children: [
+                      const Icon(
+                        AppIcons.bank,
+                        size: AppSizes.iconXs,
+                        color: AppGradients.onGradientMuted,
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      Expanded(
+                        flex: 3,
+                        child: Text(
+                          l10n.homeBankAndUpi,
+                          style: text.labelSmall?.copyWith(
+                            color: AppGradients.onGradientMuted,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      Expanded(
+                        flex: 2,
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerRight,
+                            child: Text(
+                              hideBalances
+                                  ? '₹ •••••'
+                                  : MoneyFormatter.format(bankBalance),
+                              style: AppTheme.amountStyle(
+                                text.labelMedium,
+                              )?.copyWith(color: AppGradients.onGradientMuted),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.xs + AppSizes.iconXs),
+                    ],
                   ),
                 ],
-              ),
-            ),
-          ),
-          const SizedBox(height: AppSpacing.xl),
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(
-                  child: GlassTile(
-                    icon: Icons.south_west_rounded,
-                    label: l10n.homeCustomersOweYou,
-                    value: customersOwe,
-                    footnote: advanceNote(customers.advance),
-                    semanticsLabel: l10n.amountSemantics(
-                      l10n.homeCustomersOweYou,
-                      customersOwe,
-                    ),
-                    onTap: () =>
-                        context.go(AppRoutes.partiesFor(PartyRole.customer)),
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: GlassTile(
-                    icon: Icons.north_east_rounded,
-                    label: l10n.homeYouOweSuppliers,
-                    value: youOwe,
-                    footnote: advanceNote(suppliers.advance),
-                    semanticsLabel: l10n.amountSemantics(
-                      l10n.homeYouOweSuppliers,
-                      youOwe,
-                    ),
-                    onTap: () =>
-                        context.go(AppRoutes.partiesFor(PartyRole.supplier)),
-                  ),
-                ),
               ],
             ),
           ),
-        ],
+        ),
       ),
     );
   }
 }
 
-class _QuickActions extends StatelessWidget {
-  const _QuickActions();
+/// High-frequency daily actions in one crisp hairline ledger sheet, with
+/// distinct semantic tints so counter actions are instantly recognizable.
+class _QuickActionDeck extends StatelessWidget {
+  const _QuickActionDeck();
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final scheme = Theme.of(context).colorScheme;
+    final semantic = context.semanticColors;
+
     return AppCard(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.xs,
-        vertical: AppSpacing.md,
+        vertical: AppSpacing.sm,
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
             child: CircleAction(
-              icon: Icons.person_add_alt_1_rounded,
-              label: l10n.actionAddCustomer,
-              onTap: () =>
-                  context.push(AppRoutes.partyNewFor(PartyRole.customer)),
-            ),
-          ),
-          Expanded(
-            child: CircleAction(
-              icon: Icons.local_shipping_rounded,
-              label: l10n.actionAddSupplier,
-              onTap: () =>
-                  context.push(AppRoutes.partyNewFor(PartyRole.supplier)),
-            ),
-          ),
-          Expanded(
-            child: CircleAction(
-              icon: Icons.south_west_rounded,
+              icon: AppIcons.creditGiven,
               label: l10n.actionGiveCredit,
+              color: scheme.primary,
               onTap: () =>
                   context.push(AppRoutes.entry(EntryType.customerCredit)),
             ),
           ),
           Expanded(
             child: CircleAction(
-              icon: Icons.payments_rounded,
+              icon: AppIcons.moneyIn,
               label: l10n.actionReceivePayment,
+              color: semantic.receivable,
               onTap: () =>
                   context.push(AppRoutes.entry(EntryType.customerPayment)),
+            ),
+          ),
+          Expanded(
+            child: CircleAction(
+              icon: AppIcons.supplierPurchase,
+              label: l10n.actionAddPurchase,
+              color: scheme.secondary,
+              onTap: () =>
+                  context.push(AppRoutes.entry(EntryType.supplierPurchase)),
+            ),
+          ),
+          Expanded(
+            child: CircleAction(
+              icon: AppIcons.moneyOut,
+              label: l10n.actionPaySupplier,
+              color: semantic.payable,
+              onTap: () =>
+                  context.push(AppRoutes.entry(EntryType.supplierPayment)),
             ),
           ),
         ],
@@ -308,49 +616,51 @@ class _QuickActions extends StatelessWidget {
   }
 }
 
-/// Today's figures in one calm white card, split into three columns.
-class _TodayRow extends StatelessWidget {
-  const _TodayRow({required this.summary});
+/// Today's figures in a single crisp three-column ledger strip.
+class _TodayLedgerPulse extends StatelessWidget {
+  const _TodayLedgerPulse({required this.summary});
 
   final DashboardSummary summary;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final scheme = Theme.of(context).colorScheme;
+    final semantic = context.semanticColors;
     final divider = VerticalDivider(
       width: AppSpacing.lg,
-      color: Theme.of(context).colorScheme.outlineVariant,
+      color: scheme.outlineVariant,
     );
+
     return AppCard(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.md,
-        vertical: AppSpacing.lg,
-      ),
       child: IntrinsicHeight(
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Expanded(
-              child: _TodayFigure(
-                icon: Icons.south_west_rounded,
+              child: StatTile(
+                icon: AppIcons.creditGiven,
                 label: l10n.todayCredit,
                 amount: summary.todayCredit,
+                tint: scheme.primary,
               ),
             ),
             divider,
             Expanded(
-              child: _TodayFigure(
-                icon: Icons.payments_rounded,
+              child: StatTile(
+                icon: AppIcons.moneyIn,
                 label: l10n.todayCollected,
                 amount: summary.todayCollections,
+                tint: semantic.receivable,
               ),
             ),
             divider,
             Expanded(
-              child: _TodayFigure(
-                icon: Icons.receipt_long_rounded,
+              child: StatTile(
+                icon: AppIcons.expense,
                 label: l10n.todayExpenses,
                 amount: summary.todayExpenses,
+                tint: semantic.payable,
               ),
             ),
           ],
@@ -360,63 +670,7 @@ class _TodayRow extends StatelessWidget {
   }
 }
 
-class _TodayFigure extends StatelessWidget {
-  const _TodayFigure({
-    required this.icon,
-    required this.label,
-    required this.amount,
-  });
-
-  final IconData icon;
-  final String label;
-  final Money amount;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final formatted = MoneyFormatter.format(amount);
-    return Semantics(
-      container: true,
-      excludeSemantics: true,
-      label: context.l10n.amountSemantics(label, formatted),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(AppSpacing.xs + AppSpacing.xxs),
-            decoration: BoxDecoration(
-              color: scheme.primaryContainer,
-              borderRadius: BorderRadius.circular(AppRadius.sm),
-            ),
-            child: Icon(
-              icon,
-              size: AppSizes.iconSm,
-              color: scheme.onPrimaryContainer,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            label,
-            style: theme.textTheme.labelMedium?.copyWith(
-              color: scheme.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.xxs),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(
-              formatted,
-              style: AppTheme.amountStyle(theme.textTheme.titleMedium),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
+/// First-run onboarding card shown when the shop has no parties yet.
 class _FirstRunCard extends StatelessWidget {
   const _FirstRunCard();
 
@@ -424,94 +678,59 @@ class _FirstRunCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     return AppCard(
-      padding: const EdgeInsets.all(AppSpacing.xl),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            decoration: const BoxDecoration(
-              gradient: AppGradients.action,
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              Icons.group_add_rounded,
-              color: AppGradients.onGradient,
-            ),
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(AppSpacing.sm + AppSpacing.xxs),
+                decoration: BoxDecoration(
+                  color: scheme.primaryContainer,
+                  borderRadius: AppRadius.control,
+                ),
+                child: Icon(
+                  AppIcons.addCustomer,
+                  color: scheme.onPrimaryContainer,
+                  size: AppSizes.iconMd,
+                ),
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.homeEmptyTitle,
+                      style: theme.textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: AppSpacing.xxs),
+                    Text(
+                      l10n.homeEmptyBody,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: AppSpacing.lg),
-          Text(l10n.homeEmptyTitle, style: theme.textTheme.titleLarge),
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            l10n.homeEmptyBody,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.xl),
           AppPrimaryButton(
             label: l10n.actionAddCustomer,
-            icon: Icons.person_add_alt_1_rounded,
+            icon: AppIcons.addCustomer,
             onPressed: () =>
                 context.push(AppRoutes.partyNewFor(PartyRole.customer)),
           ),
           const SizedBox(height: AppSpacing.sm),
           AppSecondaryButton(
             label: l10n.actionAddSupplier,
-            icon: Icons.local_shipping_rounded,
+            icon: AppIcons.addSupplier,
             onPressed: () =>
                 context.push(AppRoutes.partyNewFor(PartyRole.supplier)),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// A quiet reminder: a white card; only the small icon carries amber.
-class _BackupWarning extends StatelessWidget {
-  const _BackupWarning();
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    return AppCard(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(AppSpacing.sm),
-            decoration: BoxDecoration(
-              color: scheme.tertiaryContainer,
-              borderRadius: AppRadius.control,
-            ),
-            child: Icon(
-              Icons.shield_outlined,
-              size: AppSizes.iconMd,
-              color: scheme.tertiary,
-            ),
-          ),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  l10n.backupWarningTitle,
-                  style: theme.textTheme.titleSmall,
-                ),
-                const SizedBox(height: AppSpacing.xxs),
-                Text(
-                  l10n.backupWarningBody,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
           ),
         ],
       ),
@@ -533,7 +752,8 @@ class _RecentActivity extends StatelessWidget {
         child: Row(
           children: [
             Icon(
-              Icons.history_rounded,
+              AppIcons.history,
+              size: AppSizes.iconMd,
               color: theme.colorScheme.onSurfaceVariant,
             ),
             const SizedBox(width: AppSpacing.md),
@@ -557,8 +777,8 @@ class _RecentActivity extends StatelessWidget {
           for (final (index, item) in items.indexed) ...[
             if (index > 0)
               const Divider(
-                indent: AppSpacing.lg + AppSizes.avatar + AppSpacing.md,
-                endIndent: AppSpacing.lg,
+                indent: AppSpacing.md + 34 + AppSpacing.md,
+                endIndent: AppSpacing.md,
               ),
             _ActivityRow(item: item, locale: locale),
           ],
@@ -568,6 +788,9 @@ class _RecentActivity extends StatelessWidget {
   }
 }
 
+/// One recent ledger event. Displays the exact transaction type and semantic
+/// flow colour — fixing the prior bug where negative payment entries were
+/// mislabelled as "Customer advance".
 class _ActivityRow extends StatelessWidget {
   const _ActivityRow({required this.item, required this.locale});
 
@@ -578,8 +801,7 @@ class _ActivityRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
-    final kind = BalanceKind.of(item.role, item.signedAmount);
-    // The shop's business day, not the phone's zone (ADR-021).
+    final scheme = theme.colorScheme;
     final day = BusinessDate.fromInstant(
       item.effectiveAt,
       ShopTimeZone.resolve(ShopTimeZone.defaultName),
@@ -587,47 +809,69 @@ class _ActivityRow extends StatelessWidget {
     final date = DateFormat.MMMd(
       locale,
     ).format(DateTime.utc(day.year, day.month, day.day));
-    final color = balanceColor(context, kind);
+    final color = transactionColor(context, item.type);
+    final isCharge = item.signedAmount.isPositive;
+    final prefix = switch (item.type) {
+      TransactionType.customerPayment || TransactionType.supplierPayment => '−',
+      TransactionType.customerCredit ||
+      TransactionType.supplierPurchase ||
+      TransactionType.openingBalance => isCharge ? '+' : '−',
+      _ => isCharge ? '+' : '−',
+    };
+
     return InkWell(
-      onTap: () => context.push(AppRoutes.partyDetail(item.partyId)),
+      onTap: () {
+        AppHaptics.selection();
+        unawaited(context.push(AppRoutes.partyDetail(item.partyId)));
+      },
       child: Padding(
         padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.lg,
-          vertical: AppSpacing.md,
+          horizontal: AppSpacing.md,
+          vertical: AppSpacing.sm + 2,
         ),
         child: Row(
           children: [
-            PartyAvatar(name: item.partyName),
+            TransactionIconBadge(type: item.type),
             const SizedBox(width: AppSpacing.md),
             Expanded(
+              flex: 3,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(item.partyName, style: theme.textTheme.titleSmall),
+                  const SizedBox(height: AppSpacing.xxs),
                   Text(
-                    '${l10n.transactionLabel(item.type)} · $date',
+                    l10n.transactionLabel(item.type),
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
+                      color: scheme.onSurfaceVariant,
                     ),
                   ),
                 ],
               ),
             ),
             const SizedBox(width: AppSpacing.sm),
-            Flexible(
+            Expanded(
+              flex: 2,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  MoneyText(
-                    item.signedAmount.abs(),
-                    style: theme.textTheme.titleSmall,
-                    color: color,
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: Text(
+                      '$prefix${MoneyFormatter.format(item.signedAmount.abs())}',
+                      textAlign: TextAlign.end,
+                      style: AppTheme.amountStyle(
+                        theme.textTheme.titleSmall,
+                      )?.copyWith(color: color),
+                    ),
                   ),
+                  const SizedBox(height: AppSpacing.xxs),
                   Text(
-                    l10n.balanceLabel(kind),
+                    date,
                     textAlign: TextAlign.end,
                     style: theme.textTheme.labelSmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
+                      color: scheme.onSurfaceVariant,
                     ),
                   ),
                 ],

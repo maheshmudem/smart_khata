@@ -123,17 +123,34 @@ enum PartyListFilter {
   archived,
 }
 
+/// Ordering for the parties list.
+enum PartyListSort {
+  /// Dues/advance filters sort by magnitude; otherwise alphabetical.
+  auto,
+
+  /// Largest positive balance first.
+  highestDue,
+
+  /// Alphabetical by display name.
+  nameAsc,
+
+  /// Most recently posted entry first.
+  recentlyActive,
+}
+
 final class PartyListQuery extends Equatable {
   const PartyListQuery({
     required this.role,
     this.search = '',
     this.filter = PartyListFilter.all,
+    this.sort = PartyListSort.auto,
     this.limit = 50,
   });
 
   final PartyRole role;
   final String search;
   final PartyListFilter filter;
+  final PartyListSort sort;
 
   /// Rows to load; the list asks for more as the owner scrolls.
   final int limit;
@@ -142,14 +159,16 @@ final class PartyListQuery extends Equatable {
     PartyRole? role,
     String? search,
     PartyListFilter? filter,
+    PartyListSort? sort,
     int? limit,
   }) => PartyListQuery(
     role: role ?? this.role,
     search: search ?? this.search,
     filter: filter ?? this.filter,
+    sort: sort ?? this.sort,
     limit: limit ?? this.limit,
   );
 
   @override
-  List<Object?> get props => [role, search, filter, limit];
+  List<Object?> get props => [role, search, filter, sort, limit];
 }

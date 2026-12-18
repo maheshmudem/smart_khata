@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:smart_khata/core/domain/balance_kind.dart';
+import 'package:smart_khata/core/domain/ledger_enums.dart';
 import 'package:smart_khata/core/money/money.dart';
 import 'package:smart_khata/core/money/money_formatter.dart';
 import 'package:smart_khata/core/theme/app_colors.dart';
+import 'package:smart_khata/core/theme/app_icons.dart';
 import 'package:smart_khata/core/theme/app_theme.dart';
 import 'package:smart_khata/core/theme/app_tokens.dart';
 import 'package:smart_khata/core/widgets/l10n_extensions.dart';
 
-/// An amount in rupees with Indian digit grouping.
+/// An amount in rupees with Indian digit grouping and tabular figures.
 class MoneyText extends StatelessWidget {
   const MoneyText(
     this.amount, {
@@ -32,6 +34,49 @@ class MoneyText extends StatelessWidget {
   }
 }
 
+/// Smoothly interpolates an integer-paise amount when a balance changes,
+/// respecting reduced-motion preferences. Uses integer interpolation only —
+/// never `double` for money values.
+class AnimatedMoneyText extends StatelessWidget {
+  const AnimatedMoneyText(
+    this.amount, {
+    this.style,
+    this.color,
+    this.alwaysShowPaise = false,
+    this.duration = AppDurations.emphasis,
+    super.key,
+  });
+
+  final Money amount;
+  final TextStyle? style;
+  final Color? color;
+  final bool alwaysShowPaise;
+  final Duration duration;
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.disableAnimationsOf(context)) {
+      return MoneyText(
+        amount,
+        style: style,
+        color: color,
+        alwaysShowPaise: alwaysShowPaise,
+      );
+    }
+    return TweenAnimationBuilder<int>(
+      tween: IntTween(begin: amount.paise, end: amount.paise),
+      duration: duration,
+      curve: Curves.easeOutCubic,
+      builder: (context, paise, _) => MoneyText(
+        Money.fromPaise(paise),
+        style: style,
+        color: color,
+        alwaysShowPaise: alwaysShowPaise,
+      ),
+    );
+  }
+}
+
 /// The supporting colour for a balance direction. Always shown with the
 /// direction label, never alone.
 Color balanceColor(BuildContext context, BalanceKind kind) {
@@ -46,13 +91,64 @@ Color balanceColor(BuildContext context, BalanceKind kind) {
 }
 
 /// The supporting icon for a balance direction.
-IconData balanceIcon(BalanceKind kind) => switch (kind) {
-  BalanceKind.customerOwes => Icons.south_west,
-  BalanceKind.youOweSupplier => Icons.north_east,
-  BalanceKind.customerAdvance ||
-  BalanceKind.supplierAdvance => Icons.savings_outlined,
-  BalanceKind.settled => Icons.check_circle_outline,
-};
+IconData balanceIcon(BalanceKind kind) => AppIcons.forBalance(kind);
+
+/// Semantic colour for an individual transaction event (not a running balance).
+///
+/// Distinct from [balanceColor]: a customer payment is money coming IN
+/// (receivable/forest green), never a "Customer advance" blue label.
+Color transactionColor(BuildContext context, TransactionType type) {
+  final semantic = context.semanticColors;
+  return switch (type) {
+    TransactionType.customerPayment ||
+    TransactionType.supplierRefund => semantic.receivable,
+    TransactionType.supplierPayment ||
+    TransactionType.customerRefund ||
+    TransactionType.expense => semantic.payable,
+    TransactionType.customerCredit ||
+    TransactionType.supplierPurchase => semantic.neutral,
+    TransactionType.transactionReversal => semantic.warning,
+    TransactionType.openingBalance ||
+    TransactionType.cashAdjustment ||
+    TransactionType.bankAdjustment ||
+    TransactionType.partyAdjustment ||
+    TransactionType.customerSalesReturn ||
+    TransactionType.supplierPurchaseReturn => semantic.advance,
+  };
+}
+
+/// A crisp tonal icon badge representing a [TransactionType].
+class TransactionIconBadge extends StatelessWidget {
+  const TransactionIconBadge({
+    required this.type,
+    this.size = 34,
+    super.key,
+  });
+
+  final TransactionType type;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final tint = transactionColor(context, type);
+    return ExcludeSemantics(
+      child: Container(
+        width: size,
+        height: size,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: tint.withValues(alpha: 0.10),
+          borderRadius: AppRadius.badge,
+        ),
+        child: Icon(
+          AppIcons.forTransaction(type),
+          size: AppSizes.iconSm,
+          color: tint,
+        ),
+      ),
+    );
+  }
+}
 
 /// A balance with its direction in words, an icon and a supporting colour.
 ///
@@ -92,7 +188,7 @@ class BalanceSummary extends StatelessWidget {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, size: AppSizes.iconSm, color: color),
+              Icon(icon, size: AppSizes.iconXs, color: color),
               const SizedBox(width: AppSpacing.xs),
               Flexible(
                 child: Text(

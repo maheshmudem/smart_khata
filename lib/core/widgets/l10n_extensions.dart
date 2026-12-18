@@ -27,6 +27,9 @@ extension FailureMessageX on AppLocalizations {
     BusinessRuleFailure(:final rule) => switch (rule) {
       BusinessRule.partyArchived => errorPartyArchived,
       BusinessRule.openingBalanceAlreadySet => errorOpeningBalanceExists,
+      BusinessRule.alreadyReversed => errorAlreadyReversed,
+      BusinessRule.cannotReverseReversal => errorCannotReverseReversal,
+      BusinessRule.reasonRequired => errorReasonRequired,
     },
     StorageFullFailure() => errorStorageFull,
     ConstraintFailure() || DatabaseFailure() => switch (context) {
@@ -74,6 +77,10 @@ extension FailureMessageX on AppLocalizations {
     TransactionType.customerPayment => txnCustomerPayment,
     TransactionType.supplierPurchase => txnSupplierPurchase,
     TransactionType.supplierPayment => txnSupplierPayment,
+    TransactionType.expense => txnExpense,
+    TransactionType.transactionReversal => txnReversal,
+    TransactionType.cashAdjustment => txnCashAdjustment,
+    TransactionType.bankAdjustment => txnBankAdjustment,
     _ => txnOther,
   };
 

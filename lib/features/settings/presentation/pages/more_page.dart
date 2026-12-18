@@ -6,32 +6,59 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:smart_khata/app/localization/locale_cubit.dart';
 import 'package:smart_khata/app/router/app_routes.dart';
+import 'package:smart_khata/app/theme/theme_cubit.dart';
+import 'package:smart_khata/app/theme/ui_style_cubit.dart';
 import 'package:smart_khata/core/domain/contact_text.dart';
 import 'package:smart_khata/core/errors/load_state.dart';
+import 'package:smart_khata/core/theme/app_haptics.dart';
+import 'package:smart_khata/core/theme/app_icons.dart';
 import 'package:smart_khata/core/theme/app_tokens.dart';
+import 'package:smart_khata/core/theme/app_ui_style.dart';
 import 'package:smart_khata/core/widgets/app_cards.dart';
 import 'package:smart_khata/core/widgets/dialogs.dart';
 import 'package:smart_khata/core/widgets/l10n_extensions.dart';
 import 'package:smart_khata/core/widgets/language_options.dart';
+import 'package:smart_khata/core/widgets/liquid_glass.dart';
+import 'package:smart_khata/core/widgets/tactile_scale.dart';
 import 'package:smart_khata/features/settings/presentation/more_cubit.dart';
 import 'package:smart_khata/features/shop/domain/shop.dart';
 
-/// The More tab (WF-080): shop profile, language, and "Reset app data".
-///
-/// There is no account, so there is no sign-out. Reset is the one way to
-/// start over, and it is guarded by two confirmations (ADR-022).
+/// The More tab (WF-080): shop profile, visual style switch (Normal / Liquid
+/// Glass), appearance mode, language, shop books, offline sample data loader,
+/// and guarded "Reset app data" (ADR-022).
 class MorePage extends StatelessWidget {
   const MorePage({required this.onAppReset, super.key});
 
   /// Restarts the app after the data has been erased.
   final VoidCallback onAppReset;
 
+  ThemeCubit? _maybeThemeCubit(BuildContext context) {
+    try {
+      return context.watch<ThemeCubit>();
+    } on ProviderNotFoundException {
+      return null;
+    }
+  }
+
+  UiStyleCubit? _maybeUiStyleCubit(BuildContext context) {
+    try {
+      return context.watch<UiStyleCubit>();
+    } on ProviderNotFoundException {
+      return null;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final locale = context.watch<LocaleCubit>().state;
+    final themeCubit = _maybeThemeCubit(context);
+    final uiStyleCubit = _maybeUiStyleCubit(context);
+
     return BlocConsumer<MoreCubit, MoreState>(
-      listenWhen: (a, b) => a.resetStatus != b.resetStatus,
+      listenWhen: (a, b) =>
+          a.resetStatus != b.resetStatus ||
+          a.sampleSeedStatus != b.sampleSeedStatus,
       listener: (context, state) {
         if (state.resetStatus == SubmitStatus.success) onAppReset();
         if (state.resetFailure case final failure?) {
@@ -39,64 +66,156 @@ class MorePage extends StatelessWidget {
             SnackBar(content: Text(l10n.failureMessage(failure))),
           );
         }
+        if (state.sampleSeedStatus == SubmitStatus.success) {
+          AppHaptics.confirm();
+          showSavedMessage(context, l10n.sampleDataLoadedMessage);
+        }
+        if (state.sampleSeedFailure case final failure?) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(l10n.failureMessage(failure))),
+          );
+        }
       },
       builder: (context, state) {
+        final cubit = context.read<MoreCubit>();
         final shop = state.shop.valueOrNull;
         final erasing =
             state.resetStatus == SubmitStatus.submitting ||
             state.resetStatus == SubmitStatus.success;
+        final seeding = state.sampleSeedStatus == SubmitStatus.submitting;
+
         return Stack(
           children: [
-            Scaffold(
+            AppScaffold(
               appBar: AppBar(title: Text(l10n.navMore)),
               body: ListView(
-                padding: const EdgeInsets.fromLTRB(
+                padding: EdgeInsets.fromLTRB(
                   AppSpacing.lg,
-                  AppSpacing.sm,
+                  AppSpacing.xs,
                   AppSpacing.lg,
-                  AppSpacing.xxl,
+                  shellBottomPadding(context),
                 ),
                 children: [
                   if (shop != null) _ShopCard(shop: shop),
-                  SectionHeader(title: l10n.moreSectionShop),
-                  _Group(
-                    children: [
-                      _Row(
-                        icon: Icons.storefront_outlined,
-                        title: l10n.shopProfileTitle,
-                        onTap: () => context.push(AppRoutes.shopProfile),
-                      ),
-                    ],
+                  if (uiStyleCubit != null) ...[
+                    SectionHeader(title: l10n.settingsVisualStyle),
+                    _VisualStyleSwitcher(
+                      selected: uiStyleCubit.state,
+                      onChanged: (style) =>
+                          unawaited(uiStyleCubit.setUiStyle(style)),
+                    ),
+                  ],
+                  SectionHeader(
+                    title: l10n.moreSectionApp,
+                    padding: const EdgeInsets.only(
+                      top: AppSpacing.md,
+                      bottom: AppSpacing.xs,
+                    ),
                   ),
-                  SectionHeader(title: l10n.moreSectionApp),
                   _Group(
                     children: [
                       _Row(
-                        icon: Icons.translate,
+                        icon: AppIcons.language,
                         title: l10n.settingsLanguage,
                         subtitle: locale == AppLocales.telugu
                             ? l10n.languageTelugu
                             : l10n.languageEnglish,
                         onTap: () => unawaited(_showLanguageSheet(context)),
                       ),
+                      if (themeCubit != null)
+                        _Row(
+                          icon: switch (themeCubit.state) {
+                            ThemeMode.light => AppIcons.themeLight,
+                            ThemeMode.dark => AppIcons.themeDark,
+                            ThemeMode.system => AppIcons.themeSystem,
+                          },
+                          title: l10n.settingsAppearance,
+                          subtitle: switch (themeCubit.state) {
+                            ThemeMode.light => l10n.themeLight,
+                            ThemeMode.dark => l10n.themeDark,
+                            ThemeMode.system => l10n.themeSystem,
+                          },
+                          onTap: () => unawaited(
+                            _showThemeSheet(context, themeCubit),
+                          ),
+                        ),
+                      if (cubit.canLoadSampleData)
+                        _Row(
+                          icon: AppIcons.sampleData,
+                          title: l10n.sampleDataLoadTitle,
+                          subtitle: l10n.sampleDataLoadSubtitle,
+                          onTap: seeding
+                              ? null
+                              : () => unawaited(
+                                  _confirmLoadSample(
+                                    context,
+                                    locale.languageCode,
+                                  ),
+                                ),
+                        ),
                       _Row(
-                        icon: Icons.wifi_off_rounded,
-                        title: l10n.offlineReady,
+                        icon: AppIcons.shieldOk,
+                        title: l10n.moreVaultTitle,
+                        subtitle: l10n.moreVaultSubtitle,
                       ),
                       if (kDebugMode)
                         _Row(
-                          icon: Icons.widgets_outlined,
-                          // Debug-only developer tool; not translated.
+                          icon: AppIcons.gallery,
                           title: 'Widget gallery (debug)',
                           onTap: () => context.push(AppRoutes.gallery),
                         ),
                     ],
                   ),
-                  SectionHeader(title: l10n.moreSectionDanger),
+                  SectionHeader(
+                    title: l10n.moreSectionBooks,
+                    padding: const EdgeInsets.only(
+                      top: AppSpacing.md,
+                      bottom: AppSpacing.xs,
+                    ),
+                  ),
                   _Group(
                     children: [
                       _Row(
-                        icon: Icons.delete_forever_outlined,
+                        icon: AppIcons.cashBook,
+                        title: l10n.navCashBook,
+                        subtitle: l10n.navCashBookSubtitle,
+                        onTap: () => context.push(AppRoutes.cashBook),
+                      ),
+                      _Row(
+                        icon: AppIcons.dailyClose,
+                        title: l10n.actionDailyClose,
+                        subtitle: l10n.actionDailyCloseSubtitle,
+                        onTap: () => context.push(AppRoutes.dailyClose),
+                      ),
+                    ],
+                  ),
+                  SectionHeader(
+                    title: l10n.moreSectionShop,
+                    padding: const EdgeInsets.only(
+                      top: AppSpacing.md,
+                      bottom: AppSpacing.xs,
+                    ),
+                  ),
+                  _Group(
+                    children: [
+                      _Row(
+                        icon: AppIcons.shop,
+                        title: l10n.shopProfileTitle,
+                        onTap: () => context.push(AppRoutes.shopProfile),
+                      ),
+                    ],
+                  ),
+                  SectionHeader(
+                    title: l10n.moreSectionDanger,
+                    padding: const EdgeInsets.only(
+                      top: AppSpacing.md,
+                      bottom: AppSpacing.xs,
+                    ),
+                  ),
+                  _Group(
+                    children: [
+                      _Row(
+                        icon: AppIcons.delete,
                         title: l10n.resetTitle,
                         subtitle: l10n.resetSubtitle,
                         isDestructive: true,
@@ -109,11 +228,29 @@ class MorePage extends StatelessWidget {
                 ],
               ),
             ),
-            if (erasing) _ErasingOverlay(label: l10n.resetInProgress),
+            if (erasing) _BusyOverlay(label: l10n.resetInProgress),
+            if (seeding) _BusyOverlay(label: l10n.sampleDataLoading),
           ],
         );
       },
     );
+  }
+
+  Future<void> _confirmLoadSample(
+    BuildContext context,
+    String localeCode,
+  ) async {
+    final l10n = context.l10n;
+    final cubit = context.read<MoreCubit>();
+    final confirmed = await showConfirmDialog(
+      context,
+      title: l10n.sampleDataConfirmTitle,
+      message: l10n.sampleDataConfirmBody,
+      confirmLabel: l10n.sampleDataConfirmAction,
+      cancelLabel: l10n.actionCancel,
+    );
+    if (!confirmed || !context.mounted) return;
+    await cubit.loadSampleData(localeCode: localeCode);
   }
 
   /// Two separate confirmations: a plain warning, then typing the shop name.
@@ -136,32 +273,231 @@ class MorePage extends StatelessWidget {
     if (second ?? false) await cubit.eraseAllData();
   }
 
+  Future<void> _showThemeSheet(BuildContext context, ThemeCubit cubit) {
+    return showModalBottomSheet<void>(
+      context: context,
+      builder: (sheetContext) {
+        final l10n = sheetContext.l10n;
+        final scheme = Theme.of(sheetContext).colorScheme;
+        final options = [
+          (ThemeMode.system, AppIcons.themeSystem, l10n.themeSystem),
+          (ThemeMode.light, AppIcons.themeLight, l10n.themeLight),
+          (ThemeMode.dark, AppIcons.themeDark, l10n.themeDark),
+        ];
+        return GlassSheetFrame(
+          child: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                0,
+                AppSpacing.lg,
+                AppSpacing.lg,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    l10n.settingsAppearance,
+                    style: Theme.of(sheetContext).textTheme.titleLarge,
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  AppCard(
+                    padding: EdgeInsets.zero,
+                    child: Column(
+                      children: [
+                        for (final (i, (mode, icon, label))
+                            in options.indexed) ...[
+                          if (i > 0) const Divider(),
+                          ListTile(
+                            leading: IconMedallion(
+                              icon: icon,
+                              tint: cubit.state == mode
+                                  ? scheme.primary
+                                  : scheme.onSurfaceVariant,
+                              size: 32,
+                              iconSize: AppSizes.iconSm,
+                              filled: cubit.state == mode,
+                            ),
+                            title: Text(label),
+                            trailing: cubit.state == mode
+                                ? Icon(
+                                    AppIcons.check,
+                                    size: AppSizes.iconSm,
+                                    color: scheme.primary,
+                                  )
+                                : null,
+                            onTap: () {
+                              AppHaptics.selection();
+                              unawaited(cubit.setThemeMode(mode));
+                              Navigator.of(sheetContext).pop();
+                            },
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   Future<void> _showLanguageSheet(BuildContext context) {
     return showModalBottomSheet<void>(
       context: context,
-      builder: (sheetContext) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.lg,
-            0,
-            AppSpacing.lg,
-            AppSpacing.lg,
+      builder: (sheetContext) => GlassSheetFrame(
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              0,
+              AppSpacing.lg,
+              AppSpacing.lg,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  sheetContext.l10n.languageTitle,
+                  style: Theme.of(sheetContext).textTheme.titleLarge,
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                BlocBuilder<LocaleCubit, Locale>(
+                  builder: (context, selected) => LanguageOptions(
+                    selected: selected,
+                    onSelected: (locale) async {
+                      await context.read<LocaleCubit>().setLocale(locale);
+                      if (sheetContext.mounted) {
+                        Navigator.of(sheetContext).pop();
+                      }
+                    },
+                  ),
+                ),
+              ],
+            ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Interactive two-card Visual Style selector letting the user switch anytime
+/// between **Normal** (solid crisp cards) and **Liquid Glass** (iPhone-style
+/// frosted glass surfaces and floating dock).
+class _VisualStyleSwitcher extends StatelessWidget {
+  const _VisualStyleSwitcher({
+    required this.selected,
+    required this.onChanged,
+  });
+
+  final UiStyle selected;
+  final ValueChanged<UiStyle> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: _StyleOptionCard(
+              icon: AppIcons.normalStyle,
+              title: l10n.visualStyleNormal,
+              subtitle: l10n.visualStyleNormalHint,
+              selected: selected == UiStyle.normal,
+              onTap: () {
+                AppHaptics.selection();
+                onChanged(UiStyle.normal);
+              },
+            ),
+          ),
+          const SizedBox(width: AppSpacing.sm + 2),
+          Expanded(
+            child: _StyleOptionCard(
+              icon: AppIcons.liquidGlass,
+              title: l10n.visualStyleGlass,
+              subtitle: l10n.visualStyleGlassHint,
+              selected: selected == UiStyle.glass,
+              onTap: () {
+                AppHaptics.selection();
+                onChanged(UiStyle.glass);
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StyleOptionCard extends StatelessWidget {
+  const _StyleOptionCard({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: title,
+      child: TactileScale(
+        child: AppCard(
+          onTap: onTap,
+          borderColor: selected ? scheme.primary : null,
           child: Column(
-            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                sheetContext.l10n.languageTitle,
-                style: Theme.of(sheetContext).textTheme.titleLarge,
+              Row(
+                children: [
+                  IconMedallion(
+                    icon: icon,
+                    tint: selected ? scheme.primary : scheme.onSurfaceVariant,
+                    size: 34,
+                    iconSize: 17,
+                    filled: selected,
+                  ),
+                  const Spacer(),
+                  if (selected)
+                    Icon(
+                      AppIcons.checkCircle,
+                      size: 18,
+                      color: scheme.primary,
+                    ),
+                ],
               ),
-              const SizedBox(height: AppSpacing.lg),
-              BlocBuilder<LocaleCubit, Locale>(
-                builder: (context, selected) => LanguageOptions(
-                  selected: selected,
-                  onSelected: (locale) async {
-                    await context.read<LocaleCubit>().setLocale(locale);
-                    if (sheetContext.mounted) Navigator.of(sheetContext).pop();
-                  },
+              const SizedBox(height: AppSpacing.sm + 2),
+              Text(
+                title,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  color: selected ? scheme.primary : scheme.onSurface,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.xxs),
+              Text(
+                subtitle,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                  fontSize: 11.5,
                 ),
               ),
             ],
@@ -180,26 +516,21 @@ class _ShopCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final details = [
-      ?shop.profile.ownerName,
-      if (shop.profile.phone case final phone?) ContactText.displayPhone(phone),
-    ].join(' · ');
+    final scheme = theme.colorScheme;
+    final phone = shop.profile.phone;
     return AppCard(
-      onTap: () => context.push(AppRoutes.shopProfile),
+      onTap: () {
+        AppHaptics.selection();
+        unawaited(context.push(AppRoutes.shopProfile));
+      },
       child: Row(
         children: [
-          DecoratedBox(
-            decoration: BoxDecoration(
-              color: theme.colorScheme.primary,
-              borderRadius: AppRadius.control,
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.md),
-              child: Icon(
-                Icons.storefront_rounded,
-                color: theme.colorScheme.onPrimary,
-              ),
-            ),
+          IconMedallion(
+            icon: AppIcons.shop,
+            tint: scheme.primary,
+            size: 40,
+            iconSize: AppSizes.iconMd,
+            filled: true,
           ),
           const SizedBox(width: AppSpacing.md),
           Expanded(
@@ -207,24 +538,34 @@ class _ShopCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(shop.name, style: theme.textTheme.titleMedium),
-                if (details.isNotEmpty)
+                if (shop.profile.ownerName case final owner?)
                   Text(
-                    details,
+                    owner,
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                if (phone != null)
+                  Text(
+                    ContactText.displayPhone(phone),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
                     ),
                   ),
               ],
             ),
           ),
-          const Icon(Icons.chevron_right),
+          Icon(
+            AppIcons.chevronRight,
+            size: AppSizes.iconSm,
+            color: scheme.onSurfaceVariant,
+          ),
         ],
       ),
     );
   }
 }
 
-/// Rows grouped in one rounded card, separated by thin dividers.
 class _Group extends StatelessWidget {
   const _Group({required this.children});
 
@@ -238,7 +579,7 @@ class _Group extends StatelessWidget {
         children: [
           for (final (index, child) in children.indexed) ...[
             if (index > 0)
-              const Divider(indent: AppSpacing.xxxl + AppSpacing.lg),
+              const Divider(indent: AppSpacing.xxxl + AppSpacing.md),
             child,
           ],
         ],
@@ -265,19 +606,39 @@ class _Row extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final color = isDestructive ? scheme.error : scheme.onSurface;
+    final tint = isDestructive ? scheme.error : scheme.primary;
     return ListTile(
-      leading: Icon(icon, color: isDestructive ? scheme.error : scheme.primary),
-      title: Text(title, style: TextStyle(color: color)),
+      leading: IconMedallion(
+        icon: icon,
+        tint: tint,
+        size: 34,
+        iconSize: AppSizes.iconSm,
+      ),
+      title: Text(
+        title,
+        style: TextStyle(
+          color: isDestructive ? scheme.error : scheme.onSurface,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
       subtitle: subtitle == null ? null : Text(subtitle!),
-      trailing: onTap == null ? null : const Icon(Icons.chevron_right),
-      onTap: onTap,
+      trailing: onTap == null
+          ? null
+          : Icon(
+              AppIcons.chevronRight,
+              size: AppSizes.iconSm,
+              color: scheme.onSurfaceVariant,
+            ),
+      onTap: onTap == null
+          ? null
+          : () {
+              AppHaptics.selection();
+              onTap!();
+            },
     );
   }
 }
 
-/// Second confirmation: "Erase everything" is enabled only when the shop
-/// name is typed exactly (case and extra spaces ignored).
 class _TypeShopNameDialog extends StatefulWidget {
   const _TypeShopNameDialog({required this.shopName});
 
@@ -332,8 +693,8 @@ class _TypeShopNameDialogState extends State<_TypeShopNameDialog> {
   }
 }
 
-class _ErasingOverlay extends StatelessWidget {
-  const _ErasingOverlay({required this.label});
+class _BusyOverlay extends StatelessWidget {
+  const _BusyOverlay({required this.label});
 
   final String label;
 

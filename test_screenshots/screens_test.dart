@@ -16,14 +16,9 @@ import 'package:smart_khata/app/di/injection.dart';
 import 'package:smart_khata/app/localization/locale_cubit.dart';
 import 'package:smart_khata/app/router/app_routes.dart';
 import 'package:smart_khata/core/database/app_database.dart';
-import 'package:smart_khata/core/domain/ledger_enums.dart';
-import 'package:smart_khata/core/money/money.dart';
+import 'package:smart_khata/core/theme/app_ui_style.dart';
 import 'package:smart_khata/features/ledger/domain/entry_type.dart';
-import 'package:smart_khata/features/ledger/domain/ledger.dart';
-import 'package:smart_khata/features/parties/domain/party.dart';
-import 'package:smart_khata/features/parties/domain/party_repository.dart';
-import 'package:smart_khata/features/shop/domain/shop.dart';
-import 'package:smart_khata/features/shop/domain/shop_repository.dart';
+import 'package:smart_khata/features/settings/domain/sample_data_seeder.dart';
 
 import '../test/helpers/fakes.dart';
 import '../test/helpers/test_database.dart';
@@ -40,6 +35,10 @@ Future<void> _loadFonts() async {
   }
 
   const fonts = 'assets/fonts';
+  await load('PlusJakartaSans', [
+    for (final w in ['Regular', 'Medium', 'SemiBold', 'Bold', 'ExtraBold'])
+      '$fonts/PlusJakartaSans-$w.ttf',
+  ]);
   await load('NotoSans', [
     for (final w in ['Regular', 'Medium', 'SemiBold', 'Bold'])
       '$fonts/NotoSans-$w.ttf',
@@ -48,6 +47,11 @@ Future<void> _loadFonts() async {
     for (final w in ['Regular', 'Medium', 'SemiBold', 'Bold'])
       '$fonts/NotoSansTelugu-$w.ttf',
   ]);
+  final lucide = FontLoader('packages/lucide_icons_flutter/Lucide')
+    ..addFont(
+      rootBundle.load('packages/lucide_icons_flutter/assets/lucide.ttf'),
+    );
+  await lucide.load();
   final flutterRoot = Platform.environment['FLUTTER_ROOT'] ?? 'D:/flutter';
   await load('MaterialIcons', [
     '$flutterRoot/bin/cache/artifacts/material_fonts/materialicons-regular.otf',
@@ -70,97 +74,7 @@ void main() {
   });
 
   Future<void> seed() async {
-    await getIt<ShopRepository>().createShop(
-      profile: const ShopProfile(
-        name: 'Sri Lakshmi Kirana',
-        ownerName: 'Owner',
-        phone: '9876543210',
-      ),
-      localeCode: 'en',
-      openingCash: Money.fromPaise(500000),
-    );
-    final parties = getIt<PartyRepository>();
-    var op = 0;
-    Future<void> add(
-      String name,
-      Set<PartyRole> roles, {
-      String? phone,
-      Map<PartyRole, int> opening = const {},
-    }) async {
-      final id = (await parties.create(
-        PartyDraft(name: name, roles: roles, phone: phone),
-      )).valueOrNull!;
-      final details = (await parties.watchDetails(id).first).valueOrNull!;
-      for (final MapEntry(key: role, value: paise) in opening.entries) {
-        await parties.postOpeningBalance(
-          OpeningBalancePosting(
-            accountId: details.account(role)!.accountId,
-            signedAmount: Money.fromPaise(paise),
-            operationId: 'op-${op++}',
-          ),
-        );
-      }
-    }
-
-    await add(
-      'Ravi Kumar',
-      {PartyRole.customer},
-      phone: '9876543210',
-      opening: {PartyRole.customer: 180000},
-    );
-    await add(
-      'Lakshmi Devi',
-      {PartyRole.customer},
-      phone: '9700000042',
-      opening: {PartyRole.customer: 245050},
-    );
-    await add(
-      'Suresh',
-      {PartyRole.customer},
-      opening: {PartyRole.customer: -20000},
-    );
-    await add('Meena', {PartyRole.customer}, phone: '9600000023');
-    await add(
-      'Anil Traders',
-      {PartyRole.customer, PartyRole.supplier},
-      phone: '9000000007',
-      opening: {PartyRole.customer: 300000, PartyRole.supplier: 500000},
-    );
-    await add(
-      'ABC Distributors',
-      {PartyRole.supplier},
-      opening: {PartyRole.supplier: 140000},
-    );
-
-    // A few everyday entries for Anil Traders' customer account.
-    final anil =
-        (await parties
-                .watchList(
-                  const PartyListQuery(
-                    role: PartyRole.customer,
-                    search: 'Anil',
-                  ),
-                )
-                .first)
-            .valueOrNull!
-            .single;
-    final ledger = getIt<LedgerRepository>();
-    for (final (type, paise, method, note) in [
-      (EntryType.customerCredit, 125000, null, 'Monthly groceries'),
-      (EntryType.customerPayment, 200000, PaymentMethod.upi, null),
-      (EntryType.customerCredit, 48050, null, 'Rice and oil'),
-    ]) {
-      await ledger.post(
-        EntryPosting(
-          accountId: anil.accountId,
-          type: type,
-          amount: Money.fromPaise(paise),
-          operationId: 'op-${op++}',
-          method: method,
-          description: note,
-        ),
-      );
-    }
+    await getIt<SeedSampleShopData>()();
   }
 
   Future<void> pumpApp(
@@ -168,6 +82,7 @@ void main() {
     required bool onboarded,
     Locale locale = AppLocales.english,
     Brightness brightness = Brightness.light,
+    UiStyle uiStyle = UiStyle.glass,
   }) async {
     tester.view.physicalSize = const Size(1080, 2340);
     tester.view.devicePixelRatio = 3;
@@ -177,9 +92,13 @@ void main() {
     if (onboarded) await tester.runAsync(seed);
     await tester.pumpWidget(
       SmartKhataApp(
-        settings: InMemorySettingsRepository(onboardingComplete: onboarded),
+        settings: InMemorySettingsRepository(
+          onboardingComplete: onboarded,
+          uiStyleCode: AppUiStyles.codeOf(uiStyle),
+        ),
         initialLocale: locale,
         onboardingComplete: onboarded,
+        initialUiStyle: uiStyle,
         onAppReset: () {},
       ),
     );
@@ -212,11 +131,11 @@ void main() {
   shotTest('onboarding', (tester) async {
     await pumpApp(tester, onboarded: false);
     await shot(tester, '01_language');
-    await tester.tap(find.byIcon(Icons.arrow_forward));
+    await tester.tap(find.byType(FilledButton));
     await shot(tester, '02_shop_setup');
   });
 
-  shotTest('home and tabs', (tester) async {
+  shotTest('home and tabs (Liquid Glass)', (tester) async {
     await pumpApp(tester, onboarded: true);
     await shot(tester, '03_home');
     await tester.drag(find.byType(Scrollable).first, const Offset(0, -700));
@@ -232,6 +151,11 @@ void main() {
 
     await tester.tap(find.text('Add'));
     await shot(tester, '08_quick_add');
+  });
+
+  shotTest('home (Normal style comparison)', (tester) async {
+    await pumpApp(tester, onboarded: true, uiStyle: UiStyle.normal);
+    await shot(tester, '23_home_normal');
   });
 
   shotTest('party pages', (tester) async {
@@ -277,14 +201,70 @@ void main() {
     await shot(tester, '15_payment_advance');
   });
 
-  shotTest('home dark and Telugu', (tester) async {
+  shotTest('home dark (Liquid Glass)', (tester) async {
     await pumpApp(tester, onboarded: true, brightness: Brightness.dark);
     await shot(tester, '11_home_dark');
   });
 
-  shotTest('home Telugu', (tester) async {
+  shotTest('home Telugu (Liquid Glass)', (tester) async {
     await pumpApp(tester, onboarded: true, locale: AppLocales.telugu);
     await shot(tester, '12_home_telugu');
+  });
+
+  shotTest('enterprise books, closing, reports, and detail sheet', (
+    tester,
+  ) async {
+    await pumpApp(tester, onboarded: true);
+
+    // Reports tab: Overview, Aging & Expenses.
+    await tester.tap(find.text('Reports'));
+    await shot(tester, '19_reports_overview');
+    await tester.tap(find.text('Aging'));
+    await shot(tester, '20_reports_aging');
+    await tester.tap(find.text('Expenses').first);
+    await shot(tester, '24_reports_expenses');
+
+    // Cash Book.
+    unawaited(router(tester).push(AppRoutes.cashBook));
+    await shot(tester, '16_cash_book');
+    router(tester).pop();
+    await settle(tester);
+
+    // Expense Form + Counter Bill Calculator sheet.
+    unawaited(router(tester).push(AppRoutes.expenseNew));
+    await shot(tester, '17_expense_form');
+    await tester.tap(find.byTooltip('Open bill calculator'));
+    await settle(tester);
+    for (final key in ['1', '2', '0', '+', '4', '5', '×', '2']) {
+      await tester.tap(find.text(key).last);
+      await tester.pump();
+    }
+    await shot(tester, '22_bill_calculator');
+    router(tester).pop();
+    await settle(tester);
+    router(tester).pop();
+    await settle(tester);
+
+    // Daily Cash Closing.
+    unawaited(router(tester).push(AppRoutes.dailyClose));
+    await shot(tester, '18_daily_closing');
+    router(tester).pop();
+    await settle(tester);
+
+    // Transaction Detail & Reversal sheet from Anil Traders' ledger.
+    final id = (await tester.runAsync(
+      () async => database
+          .customSelect(
+            "SELECT id FROM parties WHERE display_name = 'Anil Traders'",
+          )
+          .getSingle(),
+    ))!.read<String>('id');
+    unawaited(router(tester).push('/party/$id'));
+    await settle(tester);
+    await tester.drag(find.byType(Scrollable).last, const Offset(0, -600));
+    await settle(tester);
+    await tester.tap(find.text('Sunflower oil & spices'));
+    await shot(tester, '21_txn_detail_sheet');
   });
 }
 

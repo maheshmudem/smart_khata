@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:smart_khata/core/theme/app_haptics.dart';
+import 'package:smart_khata/core/theme/app_icons.dart';
 import 'package:smart_khata/core/theme/app_tokens.dart';
 import 'package:smart_khata/core/widgets/l10n_extensions.dart';
 
@@ -15,12 +17,25 @@ Future<bool> showConfirmDialog(
   String? message,
   bool isDestructive = false,
 }) async {
+  if (isDestructive) AppHaptics.heavy();
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (dialogContext) {
       final scheme = Theme.of(dialogContext).colorScheme;
       return AlertDialog(
-        title: Text(title),
+        title: Row(
+          children: [
+            if (isDestructive) ...[
+              Icon(
+                AppIcons.warning,
+                color: scheme.error,
+                size: AppSizes.iconMd,
+              ),
+              const SizedBox(width: AppSpacing.sm),
+            ],
+            Expanded(child: Text(title)),
+          ],
+        ),
         content: message == null ? null : Text(message),
         actions: [
           TextButton(
@@ -34,7 +49,10 @@ Future<bool> showConfirmDialog(
                     foregroundColor: scheme.onError,
                   )
                 : null,
-            onPressed: () => Navigator.of(dialogContext).pop(true),
+            onPressed: () {
+              AppHaptics.light();
+              Navigator.of(dialogContext).pop(true);
+            },
             child: Text(confirmLabel),
           ),
         ],
@@ -52,8 +70,9 @@ void showComingSoon(BuildContext context) {
     ..showSnackBar(SnackBar(content: Text(context.l10n.comingSoonMessage)));
 }
 
-/// Shows a short confirmation after a save that has committed.
+/// Shows a crisp confirmation toast with haptic feedback after a commit.
 void showSavedMessage(BuildContext context, String message) {
+  AppHaptics.confirm();
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
     ..showSnackBar(
@@ -61,7 +80,8 @@ void showSavedMessage(BuildContext context, String message) {
         content: Row(
           children: [
             Icon(
-              Icons.check_circle,
+              AppIcons.checkCircle,
+              size: AppSizes.iconSm,
               color: Theme.of(context).colorScheme.inversePrimary,
             ),
             const SizedBox(width: AppSpacing.md),

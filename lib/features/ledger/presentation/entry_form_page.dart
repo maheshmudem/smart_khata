@@ -13,13 +13,21 @@ import 'package:smart_khata/core/domain/ledger_enums.dart';
 import 'package:smart_khata/core/errors/load_state.dart';
 import 'package:smart_khata/core/money/money.dart';
 import 'package:smart_khata/core/money/money_formatter.dart';
+import 'package:smart_khata/core/theme/app_haptics.dart';
+import 'package:smart_khata/core/theme/app_icons.dart';
+import 'package:smart_khata/core/theme/app_theme.dart';
 import 'package:smart_khata/core/theme/app_tokens.dart';
 import 'package:smart_khata/core/widgets/app_buttons.dart';
 import 'package:smart_khata/core/widgets/app_cards.dart';
 import 'package:smart_khata/core/widgets/app_text_fields.dart';
+import 'package:smart_khata/core/widgets/bill_calculator_sheet.dart';
 import 'package:smart_khata/core/widgets/dialogs.dart';
 import 'package:smart_khata/core/widgets/l10n_extensions.dart';
+import 'package:smart_khata/core/widgets/liquid_glass.dart';
 import 'package:smart_khata/core/widgets/money_text.dart';
+import 'package:smart_khata/core/widgets/payment_mode_selector.dart';
+import 'package:smart_khata/core/widgets/quick_amount_bar.dart';
+import 'package:smart_khata/core/widgets/receipt_paper.dart';
 import 'package:smart_khata/core/widgets/state_views.dart';
 import 'package:smart_khata/features/ledger/domain/entry_type.dart';
 import 'package:smart_khata/features/ledger/domain/ledger.dart';
@@ -63,7 +71,7 @@ class EntryFormPage extends StatelessWidget {
       },
       builder: (context, state) => DiscardChangesGuard(
         isDirty: state.isDirty && state.status != SubmitStatus.success,
-        child: Scaffold(
+        child: AppScaffold(
           appBar: AppBar(title: Text(entryTitle(l10n, state.type))),
           body: state.isLoading
               ? const LoadingView()
@@ -86,93 +94,167 @@ class _Fields extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = context.l10n;
     final bloc = context.read<EntryFormBloc>();
     final party = state.party;
-    final amountError = state.errors[EntryFields.amount];
 
-    return ListView(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      children: [
-        if (party == null)
-          _PartyPicker(state: state)
-        else ...[
-          _SelectedParty(
-            party: party,
-            role: state.type.role,
-            canChange: bloc.partyId == null,
-          ),
-          const SizedBox(height: AppSpacing.md),
-          AppCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                MoneyAmountField(
-                  label: l10n.amountLabel,
-                  autofocus: true,
-                  initialValue: state.amount,
-                  errorText: amountError == null
-                      ? null
-                      : l10n.validationMessage(amountError),
-                  onChanged: (m) => bloc.add(EntryAmountChanged(m)),
-                ),
-                if (state.type.isPayment) ...[
-                  const SizedBox(height: AppSpacing.lg),
-                  Text(
-                    l10n.entryMethodLabel,
-                    style: Theme.of(context).textTheme.labelLarge,
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  Wrap(
-                    spacing: AppSpacing.sm,
-                    runSpacing: AppSpacing.sm,
-                    children: [
-                      for (final method in offeredPaymentMethods)
-                        ChoiceChip(
-                          label: Text(l10n.methodLabel(method)),
-                          selected: state.method == method,
-                          showCheckmark: false,
-                          avatar: Icon(
-                            _methodIcon(method),
-                            size: AppSizes.iconSm,
-                            color: state.method == method
-                                ? Theme.of(context).colorScheme.onPrimary
-                                : Theme.of(context).colorScheme.primary,
-                          ),
-                          onSelected: (_) =>
-                              bloc.add(EntryMethodChanged(method)),
-                        ),
-                    ],
-                  ),
-                ],
-                if (state.type.isCharge) ...[
-                  const SizedBox(height: AppSpacing.md),
-                  _DueDateTile(dueAt: state.dueAt),
-                ],
-                const SizedBox(height: AppSpacing.md),
-                AppTextField(
-                  label: l10n.entryNoteLabel,
-                  helperText: l10n.entryNoteHint,
-                  initialValue: state.note,
-                  textCapitalization: TextCapitalization.sentences,
-                  maxLength: 200,
-                  onChanged: (v) => bloc.add(EntryNoteChanged(v)),
-                ),
-              ],
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        AppSpacing.sm + 2,
+        AppSpacing.lg,
+        AppSpacing.lg,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (party == null)
+            _PartyPicker(state: state)
+          else ...[
+            _SelectedParty(
+              party: party,
+              role: state.type.role,
+              canChange: bloc.partyId == null,
             ),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          _Review(state: state),
+            const SizedBox(height: AppSpacing.sm + 2),
+            _AmountAndDetailsCard(
+              key: ValueKey('entry-fields-${party.accountId}'),
+              state: state,
+            ),
+            const SizedBox(height: AppSpacing.sm + 2),
+            _Review(state: state),
+          ],
         ],
+      ),
+    );
+  }
+}
+
+class _AmountAndDetailsCard extends StatefulWidget {
+  const _AmountAndDetailsCard({required this.state, super.key});
+
+  final EntryFormState state;
+
+  @override
+  State<_AmountAndDetailsCard> createState() => _AmountAndDetailsCardState();
+}
+
+class _AmountAndDetailsCardState extends State<_AmountAndDetailsCard> {
+  late final TextEditingController _amountController = TextEditingController(
+    text: widget.state.amount == null
+        ? ''
+        : MoneyFormatter.toInputText(widget.state.amount!),
+  );
+  late final TextEditingController _noteController = TextEditingController(
+    text: widget.state.note,
+  );
+
+  @override
+  void dispose() {
+    _amountController.dispose();
+    _noteController.dispose();
+    super.dispose();
+  }
+
+  void _applyAmount(Money value) {
+    final clamped = value.paise > Money.maxPaise
+        ? Money.fromPaise(Money.maxPaise)
+        : value;
+    final text = MoneyFormatter.toInputText(clamped);
+    _amountController.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+    context.read<EntryFormBloc>().add(EntryAmountChanged(clamped));
+  }
+
+  Future<void> _openCalculator() async {
+    final result = await showBillCalculatorSheet(
+      context,
+      initialAmount: widget.state.amount,
+    );
+    if (result == null || !mounted) return;
+    _applyAmount(result.amount);
+    if (result.breakdown case final breakdown?) {
+      final merged = _noteController.text.trim().isEmpty
+          ? breakdown
+          : '${_noteController.text.trim()} ($breakdown)';
+      final capped = merged.length > 200 ? merged.substring(0, 200) : merged;
+      _noteController.value = TextEditingValue(
+        text: capped,
+        selection: TextSelection.collapsed(offset: capped.length),
+      );
+      context.read<EntryFormBloc>().add(EntryNoteChanged(capped));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = widget.state;
+    final l10n = context.l10n;
+    final bloc = context.read<EntryFormBloc>();
+    final amountError = state.errors[EntryFields.amount];
+    final party = state.party!;
+    final showFullDue = state.type.isPayment && party.balance.isPositive;
+    final accent = transactionColor(context, state.type.transactionType);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        HeroAmountStage(
+          controller: _amountController,
+          label: l10n.amountLabel,
+          accentColor: accent,
+          onCalculatorTap: () => unawaited(_openCalculator()),
+          errorText: amountError == null
+              ? null
+              : l10n.validationMessage(amountError),
+          onChanged: (m) => bloc.add(EntryAmountChanged(m)),
+          bottom: QuickAmountBar(
+            fullDue: showFullDue ? party.balance : null,
+            fullDueLabel: l10n.quickFullDue,
+            onSetExact: _applyAmount,
+            onAdd: (delta) =>
+                _applyAmount((state.amount ?? Money.zero) + delta),
+          ),
+        ),
+        const SizedBox(height: AppSpacing.sm + 2),
+        AppCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (state.type.isPayment) ...[
+                Text(
+                  l10n.entryMethodLabel,
+                  style: Theme.of(context).textTheme.labelLarge,
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                PaymentModeSelector(
+                  methods: offeredPaymentMethods,
+                  selected: state.method,
+                  onSelected: (method) => bloc.add(EntryMethodChanged(method)),
+                ),
+                const SizedBox(height: AppSpacing.md),
+              ],
+              if (state.type.isCharge) ...[
+                _DueDateSection(dueAt: state.dueAt),
+                const SizedBox(height: AppSpacing.md),
+              ],
+              AppTextField(
+                controller: _noteController,
+                label: l10n.entryNoteLabel,
+                helperText: l10n.entryNoteHint,
+                leadingIcon: AppIcons.stickyNote,
+                leadingTint: accent,
+                textCapitalization: TextCapitalization.sentences,
+                maxLength: 200,
+                onChanged: (v) => bloc.add(EntryNoteChanged(v)),
+              ),
+            ],
+          ),
+        ),
       ],
     );
   }
-
-  static IconData _methodIcon(PaymentMethod method) => switch (method) {
-    PaymentMethod.cash => Icons.payments_rounded,
-    PaymentMethod.upi => Icons.qr_code_2_rounded,
-    _ => Icons.account_balance_rounded,
-  };
 }
 
 /// Search and pick the customer or supplier, or add a new one.
@@ -193,6 +275,7 @@ class _PartyPicker extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final bloc = context.read<EntryFormBloc>();
     final isCustomer = state.type.role == PartyRole.customer;
     final partyError = state.errors[EntryFields.party];
@@ -209,9 +292,7 @@ class _PartyPicker extends StatelessWidget {
             padding: const EdgeInsets.only(top: AppSpacing.xs),
             child: Text(
               l10n.entryPartyRequired,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.error,
-              ),
+              style: theme.textTheme.bodySmall?.copyWith(color: scheme.error),
             ),
           ),
         const SizedBox(height: AppSpacing.md),
@@ -225,16 +306,30 @@ class _PartyPicker extends StatelessWidget {
           child: Column(
             children: [
               ListTile(
-                leading: CircleAvatar(
-                  backgroundColor: theme.colorScheme.primary,
-                  foregroundColor: theme.colorScheme.onPrimary,
-                  child: const Icon(Icons.person_add_alt_1_rounded),
+                leading: Container(
+                  width: AppSizes.avatar,
+                  height: AppSizes.avatar,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: scheme.primary,
+                    borderRadius: AppRadius.control,
+                  ),
+                  child: Icon(
+                    isCustomer ? AppIcons.addCustomer : AppIcons.addSupplier,
+                    color: scheme.onPrimary,
+                    size: AppSizes.iconMd,
+                  ),
                 ),
                 title: Text(
                   isCustomer ? l10n.actionAddCustomer : l10n.actionAddSupplier,
                   style: theme.textTheme.titleSmall?.copyWith(
-                    color: theme.colorScheme.primary,
+                    color: scheme.primary,
                   ),
+                ),
+                trailing: Icon(
+                  AppIcons.chevronRight,
+                  size: AppSizes.iconSm,
+                  color: scheme.primary,
                 ),
                 onTap: () => unawaited(_addNew(context)),
               ),
@@ -257,7 +352,7 @@ class _PartyPicker extends StatelessWidget {
                     child: Text(
                       l10n.entryNoMatch,
                       style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
+                        color: scheme.onSurfaceVariant,
                       ),
                     ),
                   ),
@@ -265,10 +360,11 @@ class _PartyPicker extends StatelessWidget {
                 Loaded(value: final items) => [
                   for (final item in items) ...[
                     const Divider(indent: AppSpacing.lg),
-                    // A flexible row, not a ListTile: at large text the
-                    // balance must wrap, never squeeze out the name.
                     InkWell(
-                      onTap: () => bloc.add(EntryPartyPicked(item)),
+                      onTap: () {
+                        AppHaptics.selection();
+                        bloc.add(EntryPartyPicked(item));
+                      },
                       child: Padding(
                         padding: const EdgeInsets.symmetric(
                           horizontal: AppSpacing.lg,
@@ -291,9 +387,7 @@ class _PartyPicker extends StatelessWidget {
                                       ContactText.displayPhone(phone),
                                       style: theme.textTheme.bodySmall
                                           ?.copyWith(
-                                            color: theme
-                                                .colorScheme
-                                                .onSurfaceVariant,
+                                            color: scheme.onSurfaceVariant,
                                           ),
                                     ),
                                 ],
@@ -336,8 +430,13 @@ class _SelectedParty extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final phone = party.phone;
     return AppCard(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.lg,
+        vertical: AppSpacing.md,
+      ),
       child: Row(
         children: [
           PartyAvatar(name: party.name),
@@ -347,22 +446,39 @@ class _SelectedParty extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(party.name, style: theme.textTheme.titleMedium),
-                Text(
-                  [
-                    l10n.roleLabel(role),
-                    if (phone != null) ContactText.displayPhone(phone),
-                  ].join(' · '),
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
+                const SizedBox(height: AppSpacing.xxs),
+                Wrap(
+                  spacing: AppSpacing.sm,
+                  runSpacing: AppSpacing.xs,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    StatusPill(
+                      label: l10n.roleLabel(role),
+                      backgroundColor: role == PartyRole.customer
+                          ? scheme.primaryContainer
+                          : scheme.secondaryContainer,
+                      foregroundColor: role == PartyRole.customer
+                          ? scheme.onPrimaryContainer
+                          : scheme.onSecondaryContainer,
+                    ),
+                    if (phone != null)
+                      Text(
+                        ContactText.displayPhone(phone),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                  ],
                 ),
               ],
             ),
           ),
           if (canChange)
             TextButton(
-              onPressed: () =>
-                  context.read<EntryFormBloc>().add(const EntryPartyCleared()),
+              onPressed: () {
+                AppHaptics.selection();
+                context.read<EntryFormBloc>().add(const EntryPartyCleared());
+              },
               child: Text(l10n.entryChangeParty),
             ),
         ],
@@ -371,10 +487,21 @@ class _SelectedParty extends StatelessWidget {
   }
 }
 
-class _DueDateTile extends StatelessWidget {
-  const _DueDateTile({required this.dueAt});
+/// Due-date quick preset pills (`Tomorrow`, `In 7 days`, `In 15 days`,
+/// `In 30 days`, `Pick date`) plus removable active date display.
+class _DueDateSection extends StatelessWidget {
+  const _DueDateSection({required this.dueAt});
 
   final DateTime? dueAt;
+
+  void _setOffsetDays(BuildContext context, int days) {
+    AppHaptics.selection();
+    final bloc = context.read<EntryFormBloc>();
+    final zone = ShopTimeZone.resolve(ShopTimeZone.defaultName);
+    final today = BusinessDate.fromInstant(bloc.nowUtc, zone);
+    final target = today.addDays(days);
+    bloc.add(EntryDueDateChanged(target.startUtc(zone)));
+  }
 
   Future<void> _pick(BuildContext context) async {
     final bloc = context.read<EntryFormBloc>();
@@ -387,7 +514,6 @@ class _DueDateTile extends StatelessWidget {
       lastDate: today.add(const Duration(days: 365 * 3)),
     );
     if (picked == null) return;
-    // Stored as the start of that day in the shop's zone (ADR-021).
     bloc.add(
       EntryDueDateChanged(
         BusinessDate(picked.year, picked.month, picked.day).startUtc(zone),
@@ -399,43 +525,88 @@ class _DueDateTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final due = dueAt;
-    if (due == null) {
-      return OutlinedButton.icon(
-        onPressed: () => unawaited(_pick(context)),
-        icon: const Icon(Icons.event_rounded),
-        label: Text(l10n.entryAddDueDate),
+
+    if (due != null) {
+      final day = BusinessDate.fromInstant(
+        due,
+        ShopTimeZone.resolve(ShopTimeZone.defaultName),
       );
-    }
-    final day = BusinessDate.fromInstant(
-      due,
-      ShopTimeZone.resolve(ShopTimeZone.defaultName),
-    );
-    final text = DateFormat.yMMMd(
-      Localizations.localeOf(context).toLanguageTag(),
-    ).format(DateTime.utc(day.year, day.month, day.day));
-    return InputDecorator(
-      decoration: InputDecoration(
-        labelText: l10n.entryDueDate,
-        prefixIcon: const Icon(Icons.event_rounded),
-        suffixIcon: IconButton(
-          tooltip: l10n.entryRemoveDueDate,
-          icon: const Icon(Icons.close_rounded),
-          onPressed: () => context.read<EntryFormBloc>().add(
-            const EntryDueDateChanged(null),
+      final text = DateFormat.yMMMd(
+        Localizations.localeOf(context).toLanguageTag(),
+      ).format(DateTime.utc(day.year, day.month, day.day));
+      return InputDecorator(
+        decoration: InputDecoration(
+          labelText: l10n.entryDueDate,
+          prefixIcon: const Icon(AppIcons.calendar, size: AppSizes.iconSm),
+          suffixIcon: IconButton(
+            tooltip: l10n.entryRemoveDueDate,
+            icon: const Icon(AppIcons.close, size: AppSizes.iconSm),
+            onPressed: () {
+              AppHaptics.selection();
+              context.read<EntryFormBloc>().add(
+                const EntryDueDateChanged(null),
+              );
+            },
           ),
         ),
-      ),
-      child: InkWell(
-        onTap: () => unawaited(_pick(context)),
-        child: Text(text, style: theme.textTheme.bodyLarge),
-      ),
+        child: InkWell(
+          onTap: () => unawaited(_pick(context)),
+          child: Text(text, style: theme.textTheme.bodyLarge),
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          l10n.entryAddDueDate,
+          style: theme.textTheme.labelMedium?.copyWith(
+            color: scheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              ActionChip(
+                label: Text(l10n.dueTomorrow),
+                onPressed: () => _setOffsetDays(context, 1),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              ActionChip(
+                label: Text(l10n.dueInDays(7)),
+                onPressed: () => _setOffsetDays(context, 7),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              ActionChip(
+                label: Text(l10n.dueInDays(15)),
+                onPressed: () => _setOffsetDays(context, 15),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              ActionChip(
+                label: Text(l10n.dueInDays(30)),
+                onPressed: () => _setOffsetDays(context, 30),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              ActionChip(
+                avatar: const Icon(AppIcons.calendar, size: AppSizes.iconXs),
+                label: Text(l10n.duePickDate),
+                onPressed: () => unawaited(_pick(context)),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
 
-/// Current balance, this entry and the balance after saving, each with its
-/// direction in words (UI spec: financial forms have a Review section).
+/// Receipt-style balance impact preview: current balance, this entry, and
+/// resulting balance with direction in plain words.
 class _Review extends StatelessWidget {
   const _Review({required this.state});
 
@@ -445,10 +616,12 @@ class _Review extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final party = state.party!;
     final role = state.type.role;
     final after = state.preview!;
     final excess = state.excess;
+    final changeColor = transactionColor(context, state.type.transactionType);
 
     Widget line(String caption, Widget value) => Padding(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
@@ -456,25 +629,62 @@ class _Review extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
+            flex: 3,
             child: Text(
               caption,
               style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+                color: scheme.onSurfaceVariant,
               ),
             ),
           ),
           const SizedBox(width: AppSpacing.sm),
-          Flexible(child: value),
+          Expanded(
+            flex: 2,
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: value,
+            ),
+          ),
         ],
       ),
     );
 
-    return AppCard(
+    return ReceiptPaperCard(
+      topAccentColor: changeColor,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(l10n.reviewTitle, style: theme.textTheme.titleSmall),
-          const SizedBox(height: AppSpacing.sm),
+          Row(
+            children: [
+              Icon(
+                AppIcons.receipt,
+                size: AppSizes.iconSm,
+                color: changeColor,
+              ),
+              const SizedBox(width: AppSpacing.xs + 2),
+              Expanded(
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: AppSpacing.sm,
+                  runSpacing: AppSpacing.xxs,
+                  children: [
+                    Text(
+                      l10n.reviewTitle,
+                      style: theme.textTheme.titleSmall,
+                    ),
+                    Text(
+                      l10n.receiptHeaderSlip,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const ReceiptDashedDivider(verticalPadding: AppSpacing.sm),
           line(
             l10n.reviewCurrent,
             _BalanceChip(
@@ -488,10 +698,15 @@ class _Review extends StatelessWidget {
               '${state.change.isNegative ? '−' : '+'}'
               '${MoneyFormatter.format(state.change.abs())}',
               textAlign: TextAlign.end,
-              style: theme.textTheme.titleSmall,
+              style: AppTheme.amountStyle(
+                theme.textTheme.titleSmall,
+              )?.copyWith(color: changeColor),
             ),
           ),
-          const Divider(height: AppSpacing.lg),
+          const ReceiptDashedDivider(
+            verticalPadding: AppSpacing.xs,
+            showNotches: true,
+          ),
           line(
             l10n.reviewAfter,
             _BalanceChip(
@@ -504,7 +719,7 @@ class _Review extends StatelessWidget {
             const SizedBox(height: AppSpacing.sm),
             DecoratedBox(
               decoration: BoxDecoration(
-                color: theme.colorScheme.secondaryContainer,
+                color: scheme.secondaryContainer,
                 borderRadius: AppRadius.control,
               ),
               child: Padding(
@@ -513,16 +728,16 @@ class _Review extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Icon(
-                      Icons.info_outline_rounded,
+                      AppIcons.info,
                       size: AppSizes.iconSm,
-                      color: theme.colorScheme.onSecondaryContainer,
+                      color: scheme.onSecondaryContainer,
                     ),
                     const SizedBox(width: AppSpacing.sm),
                     Expanded(
                       child: Text(
                         l10n.entryExcessAdvance(MoneyFormatter.format(excess)),
                         style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSecondaryContainer,
+                          color: scheme.onSecondaryContainer,
                         ),
                       ),
                     ),
@@ -537,7 +752,6 @@ class _Review extends StatelessWidget {
   }
 }
 
-/// A balance as a small label-and-amount pair, right aligned.
 class _BalanceChip extends StatelessWidget {
   const _BalanceChip({
     required this.kind,
@@ -575,6 +789,7 @@ class _BalanceChip extends StatelessWidget {
             textAlign: TextAlign.end,
             style: theme.textTheme.labelSmall?.copyWith(
               color: balanceColor(context, kind),
+              fontWeight: FontWeight.w600,
             ),
           ),
         ],
@@ -600,7 +815,7 @@ class _SaveBar extends StatelessWidget {
         ],
         AppPrimaryButton(
           label: l10n.actionSave,
-          icon: Icons.check_rounded,
+          icon: AppIcons.check,
           isLoading: state.status == SubmitStatus.submitting,
           onPressed: state.party == null
               ? null

@@ -84,8 +84,8 @@ class PartiesDao extends DatabaseAccessor<AppDatabase> with _$PartiesDaoMixin {
   ///
   /// [nameLike] and [phoneLike] are `LIKE` patterns already escaped with
   /// `\`; empty strings skip that test. [balanceSign] keeps only positive
-  /// (1) or negative (-1) balances; 0 keeps all. Ordering: by balance for a
-  /// dues/advance filter, otherwise by name; ID breaks ties.
+  /// (1) or negative (-1) balances; 0 keeps all. [sortMode]: 0 = auto,
+  /// 1 = highest due first, 2 = name A-Z, 3 = recently active.
   Future<List<PartyBalanceRow>> listAccounts({
     required String shopId,
     required PartyRole role,
@@ -94,6 +94,7 @@ class PartiesDao extends DatabaseAccessor<AppDatabase> with _$PartiesDaoMixin {
     required String phoneLike,
     required int balanceSign,
     required int limit,
+    int sortMode = 0,
   }) async {
     final rows = await customSelect(
       r'''
@@ -102,7 +103,9 @@ SELECT * FROM (
          p.primary_phone AS phone, p.status AS status,
          p.normalized_name AS normalized_name,
          COALESCE((SELECT SUM(e.amount_paise) FROM party_ledger_entries e
-                   WHERE e.party_account_id = pa.id), 0) AS balance
+                   WHERE e.party_account_id = pa.id), 0) AS balance,
+         COALESCE((SELECT MAX(e.created_at) FROM party_ledger_entries e
+                   WHERE e.party_account_id = pa.id), p.created_at) AS last_activity
   FROM party_accounts pa
   JOIN parties p ON p.id = pa.party_id
   WHERE pa.shop_id = ?1 AND pa.role = ?2 AND p.status = ?3
@@ -110,8 +113,16 @@ SELECT * FROM (
          OR (?5 <> '' AND p.normalized_phone LIKE ?5 ESCAPE '\'))
 )
 WHERE ?6 = 0 OR (?6 = 1 AND balance > 0) OR (?6 = -1 AND balance < 0)
-ORDER BY CASE WHEN ?6 = 1 THEN -balance WHEN ?6 = -1 THEN balance ELSE 0 END,
-         normalized_name, party_id
+ORDER BY
+  CASE
+    WHEN ?8 = 1 THEN -balance
+    WHEN ?8 = 3 THEN -last_activity
+    WHEN ?8 = 0 AND ?6 = 1 THEN -balance
+    WHEN ?8 = 0 AND ?6 = -1 THEN balance
+    ELSE 0
+  END,
+  normalized_name,
+  party_id
 LIMIT ?7
 ''',
       variables: [
@@ -122,6 +133,7 @@ LIMIT ?7
         Variable.withString(phoneLike),
         Variable.withInt(balanceSign),
         Variable.withInt(limit),
+        Variable.withInt(sortMode),
       ],
       readsFrom: {parties, partyAccounts, partyLedgerEntries},
     ).get();

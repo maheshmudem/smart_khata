@@ -10328,6 +10328,12 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final PartiesDao partiesDao = PartiesDao(this as AppDatabase);
   late final DashboardDao dashboardDao = DashboardDao(this as AppDatabase);
   late final LedgerDao ledgerDao = LedgerDao(this as AppDatabase);
+  late final ExpensesDao expensesDao = ExpensesDao(this as AppDatabase);
+  late final CashBookDao cashBookDao = CashBookDao(this as AppDatabase);
+  late final DailyClosingDao dailyClosingDao = DailyClosingDao(
+    this as AppDatabase,
+  );
+  late final ReportsDao reportsDao = ReportsDao(this as AppDatabase);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();

@@ -1,5 +1,11 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
+import 'package:smart_khata/core/theme/app_colors.dart';
+import 'package:smart_khata/core/theme/app_haptics.dart';
 import 'package:smart_khata/core/theme/app_tokens.dart';
+import 'package:smart_khata/core/theme/app_ui_style.dart';
+import 'package:smart_khata/core/widgets/tactile_scale.dart';
 
 /// The one primary action of a screen.
 ///
@@ -12,6 +18,7 @@ class AppPrimaryButton extends StatelessWidget {
     required this.onPressed,
     this.isLoading = false,
     this.icon,
+    this.isDestructive = false,
     super.key,
   });
 
@@ -19,20 +26,61 @@ class AppPrimaryButton extends StatelessWidget {
   final VoidCallback? onPressed;
   final bool isLoading;
   final IconData? icon;
+  final bool isDestructive;
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: double.infinity,
-      child: FilledButton(
-        onPressed: isLoading ? null : onPressed,
-        child: _ButtonContent(label: label, icon: icon, isLoading: isLoading),
+    final scheme = Theme.of(context).colorScheme;
+    final isGlass = context.isLiquidGlass;
+    final enabled = !isLoading && onPressed != null;
+
+    return TactileScale(
+      enabled: enabled,
+      child: SizedBox(
+        width: double.infinity,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: AppRadius.control,
+            gradient: enabled && !isDestructive && isGlass
+                ? AppGradients.action
+                : null,
+            boxShadow: enabled && !isDestructive && isGlass
+                ? AppShadows.raised
+                : null,
+          ),
+          child: FilledButton(
+            style: isDestructive
+                ? FilledButton.styleFrom(
+                    backgroundColor: scheme.error,
+                    foregroundColor: scheme.onError,
+                  )
+                : (enabled && isGlass
+                      ? FilledButton.styleFrom(
+                          backgroundColor: Colors.transparent,
+                          foregroundColor: AppGradients.onGradient,
+                          shadowColor: Colors.transparent,
+                        )
+                      : null),
+            onPressed: !enabled
+                ? null
+                : () {
+                    AppHaptics.light();
+                    onPressed!();
+                  },
+            child: _ButtonContent(
+              label: label,
+              icon: icon,
+              isLoading: isLoading,
+            ),
+          ),
+        ),
       ),
     );
   }
 }
 
-/// A secondary action: outlined, never competing with the primary one.
+/// A secondary action: crisp hairline outlined (or frosted glass pill in Liquid
+/// Glass mode), never competing with primary.
 class AppSecondaryButton extends StatelessWidget {
   const AppSecondaryButton({
     required this.label,
@@ -49,22 +97,32 @@ class AppSecondaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: double.infinity,
-      child: OutlinedButton(
-        onPressed: isLoading ? null : onPressed,
-        child: _ButtonContent(label: label, icon: icon, isLoading: isLoading),
+    final enabled = !isLoading && onPressed != null;
+    return TactileScale(
+      enabled: enabled,
+      child: SizedBox(
+        width: double.infinity,
+        child: OutlinedButton(
+          onPressed: !enabled
+              ? null
+              : () {
+                  AppHaptics.selection();
+                  onPressed!();
+                },
+          child: _ButtonContent(
+            label: label,
+            icon: icon,
+            isLoading: isLoading,
+          ),
+        ),
       ),
     );
   }
 }
 
-/// The Save area of a form, pinned below the scrolling fields so the one
-/// primary action is always in thumb reach. Holds an optional
-/// `InlineError` above the button.
-///
-/// When a form opens it clears any message left by the previous screen, so
-/// a floating "Saved" note can never cover this form's Save button.
+/// The Save area of a form, pinned below the scrolling fields with a crisp
+/// top hairline separator (or frosted optical blur bar in Liquid Glass mode)
+/// so the primary CTA is always in thumb reach.
 class FormActionBar extends StatefulWidget {
   const FormActionBar({required this.children, super.key});
 
@@ -85,18 +143,59 @@ class _FormActionBarState extends State<FormActionBar> {
 
   @override
   Widget build(BuildContext context) {
-    final children = widget.children;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerLowest,
-      ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          child: Column(mainAxisSize: MainAxisSize.min, children: children),
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final isGlass = context.isLiquidGlass;
+    final isLight = theme.brightness == Brightness.light;
+
+    final inner = SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.md,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: widget.children,
         ),
       ),
+    );
+
+    if (isGlass) {
+      return ClipRect(
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: isLight
+                    ? AppGlassColors.lightChromeFill
+                    : AppGlassColors.darkChromeFill,
+              ),
+              border: Border(
+                top: BorderSide(
+                  color: Colors.white.withValues(alpha: isLight ? 0.90 : 0.18),
+                  width: 1.1,
+                ),
+              ),
+            ),
+            child: inner,
+          ),
+        ),
+      );
+    }
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerLowest,
+        border: Border(
+          top: BorderSide(color: scheme.outlineVariant),
+        ),
+      ),
+      child: inner,
     );
   }
 }
@@ -128,7 +227,6 @@ class _ButtonContent extends StatelessWidget {
           Icon(icon, size: AppSizes.iconSm),
           const SizedBox(width: AppSpacing.sm),
         ],
-        // Long Telugu labels wrap instead of clipping.
         Flexible(child: Text(label, textAlign: TextAlign.center)),
       ],
     );

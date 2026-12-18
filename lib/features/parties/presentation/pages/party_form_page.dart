@@ -5,13 +5,18 @@ import 'package:go_router/go_router.dart';
 import 'package:smart_khata/app/router/app_routes.dart';
 import 'package:smart_khata/core/domain/ledger_enums.dart';
 import 'package:smart_khata/core/errors/load_state.dart';
+import 'package:smart_khata/core/theme/app_haptics.dart';
+import 'package:smart_khata/core/theme/app_icons.dart';
 import 'package:smart_khata/core/theme/app_tokens.dart';
+import 'package:smart_khata/core/theme/app_ui_style.dart';
 import 'package:smart_khata/core/widgets/app_buttons.dart';
 import 'package:smart_khata/core/widgets/app_cards.dart';
 import 'package:smart_khata/core/widgets/app_text_fields.dart';
 import 'package:smart_khata/core/widgets/dialogs.dart';
 import 'package:smart_khata/core/widgets/l10n_extensions.dart';
+import 'package:smart_khata/core/widgets/liquid_glass.dart';
 import 'package:smart_khata/core/widgets/state_views.dart';
+import 'package:smart_khata/core/widgets/tactile_scale.dart';
 import 'package:smart_khata/features/parties/domain/party_use_cases.dart';
 import 'package:smart_khata/features/parties/presentation/bloc/party_form_bloc.dart';
 
@@ -54,7 +59,7 @@ class PartyFormPage extends StatelessWidget {
       },
       builder: (context, state) => DiscardChangesGuard(
         isDirty: state.isDirty && state.status != SubmitStatus.success,
-        child: Scaffold(
+        child: AppScaffold(
           appBar: AppBar(
             title: Text(
               bloc.isEditing ? l10n.partyFormEditTitle : l10n.partyFormAddTitle,
@@ -101,6 +106,7 @@ class _FormBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final bloc = context.read<PartyFormBloc>();
     final input = state.input;
     String? errorFor(String field) {
@@ -127,6 +133,8 @@ class _FormBody extends StatelessWidget {
                   children: [
                     AppTextField(
                       label: l10n.partyNameLabel,
+                      leadingIcon: AppIcons.user,
+                      leadingTint: scheme.primary,
                       initialValue: input.name,
                       isRequired: true,
                       autofocus: !isEditing,
@@ -142,27 +150,39 @@ class _FormBody extends StatelessWidget {
                       style: theme.textTheme.labelLarge,
                     ),
                     const SizedBox(height: AppSpacing.sm),
-                    Wrap(
-                      spacing: AppSpacing.sm,
-                      runSpacing: AppSpacing.sm,
-                      children: [
-                        for (final role in PartyRole.values)
-                          FilterChip(
-                            label: Text(l10n.roleLabel(role)),
-                            // The checkmark marks the choice; an extra icon
-                            // would sit under it.
-                            selected: input.roles.contains(role),
-                            onSelected: state.lockedRoles.contains(role)
-                                ? null
-                                : (selected) => change(
-                                    input.copyWith(
-                                      roles: selected
-                                          ? {...input.roles, role}
-                                          : ({...input.roles}..remove(role)),
-                                    ),
-                                  ),
-                          ),
-                      ],
+                    IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (final (i, role) in PartyRole.values.indexed) ...[
+                            if (i > 0) const SizedBox(width: AppSpacing.sm),
+                            Expanded(
+                              child: _RoleSelectorTile(
+                                role: role,
+                                label: l10n.roleLabel(role),
+                                selected: input.roles.contains(role),
+                                locked: state.lockedRoles.contains(role),
+                                onTap: state.lockedRoles.contains(role)
+                                    ? null
+                                    : () {
+                                        AppHaptics.selection();
+                                        final selected = !input.roles.contains(
+                                          role,
+                                        );
+                                        change(
+                                          input.copyWith(
+                                            roles: selected
+                                                ? {...input.roles, role}
+                                                : ({...input.roles}
+                                                    ..remove(role)),
+                                          ),
+                                        );
+                                      },
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
                     ),
                     if (rolesError != null)
                       Padding(
@@ -170,7 +190,7 @@ class _FormBody extends StatelessWidget {
                         child: Text(
                           l10n.partyRolesRequired,
                           style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.error,
+                            color: scheme.error,
                           ),
                         ),
                       )
@@ -180,7 +200,7 @@ class _FormBody extends StatelessWidget {
                         child: Text(
                           l10n.partyRoleLocked,
                           style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
+                            color: scheme.onSurfaceVariant,
                           ),
                         ),
                       ),
@@ -193,6 +213,8 @@ class _FormBody extends StatelessWidget {
                   children: [
                     AppTextField(
                       label: l10n.phoneLabel,
+                      leadingIcon: AppIcons.phone,
+                      leadingTint: scheme.primary,
                       initialValue: input.phone,
                       keyboardType: TextInputType.phone,
                       textInputAction: TextInputAction.next,
@@ -204,6 +226,8 @@ class _FormBody extends StatelessWidget {
                     const SizedBox(height: AppSpacing.md),
                     AppTextField(
                       label: l10n.partyAltPhoneLabel,
+                      leadingIcon: AppIcons.phone,
+                      leadingTint: scheme.secondary,
                       initialValue: input.alternatePhone,
                       keyboardType: TextInputType.phone,
                       textInputAction: TextInputAction.next,
@@ -216,6 +240,8 @@ class _FormBody extends StatelessWidget {
                     const SizedBox(height: AppSpacing.md),
                     AppTextField(
                       label: l10n.addressLabel,
+                      leadingIcon: AppIcons.mapPin,
+                      leadingTint: scheme.tertiary,
                       initialValue: input.address,
                       textCapitalization: TextCapitalization.sentences,
                       maxLines: 2,
@@ -225,6 +251,8 @@ class _FormBody extends StatelessWidget {
                     const SizedBox(height: AppSpacing.md),
                     AppTextField(
                       label: l10n.localityLabel,
+                      leadingIcon: AppIcons.building,
+                      leadingTint: scheme.onSurfaceVariant,
                       initialValue: input.locality,
                       textCapitalization: TextCapitalization.words,
                       maxLength: 80,
@@ -240,6 +268,8 @@ class _FormBody extends StatelessWidget {
                     if (input.roles.contains(PartyRole.customer)) ...[
                       AppTextField(
                         label: l10n.partyCreditLimitLabel,
+                        leadingIcon: AppIcons.creditLimit,
+                        leadingTint: scheme.tertiary,
                         initialValue: input.creditLimitText,
                         helperText: l10n.partyCreditLimitHelper,
                         keyboardType: const TextInputType.numberWithOptions(
@@ -254,6 +284,8 @@ class _FormBody extends StatelessWidget {
                     ],
                     AppTextField(
                       label: l10n.partyNotesLabel,
+                      leadingIcon: AppIcons.stickyNote,
+                      leadingTint: scheme.primary,
                       initialValue: input.notes,
                       textCapitalization: TextCapitalization.sentences,
                       maxLines: 3,
@@ -270,16 +302,16 @@ class _FormBody extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Icon(
-                        Icons.info_outline,
+                        AppIcons.info,
                         size: AppSizes.iconSm,
-                        color: theme.colorScheme.onSurfaceVariant,
+                        color: scheme.onSurfaceVariant,
                       ),
                       const SizedBox(width: AppSpacing.sm),
                       Expanded(
                         child: Text(
                           l10n.partyOpeningHint,
                           style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
+                            color: scheme.onSurfaceVariant,
                           ),
                         ),
                       ),
@@ -297,13 +329,118 @@ class _FormBody extends StatelessWidget {
             ],
             AppPrimaryButton(
               label: l10n.actionSave,
-              icon: Icons.check,
+              icon: AppIcons.check,
               isLoading: state.status == SubmitStatus.submitting,
               onPressed: () => bloc.add(const PartyFormSubmitted()),
             ),
           ],
         ),
       ],
+    );
+  }
+}
+
+class _RoleSelectorTile extends StatelessWidget {
+  const _RoleSelectorTile({
+    required this.role,
+    required this.label,
+    required this.selected,
+    required this.locked,
+    required this.onTap,
+  });
+
+  final PartyRole role;
+  final String label;
+  final bool selected;
+  final bool locked;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final isGlass = context.isLiquidGlass;
+    final isLight = theme.brightness == Brightness.light;
+    final tint = role == PartyRole.customer ? scheme.primary : scheme.secondary;
+    final icon = role == PartyRole.customer
+        ? AppIcons.customer
+        : AppIcons.supplier;
+
+    return Semantics(
+      button: true,
+      selected: selected,
+      enabled: !locked,
+      label: label,
+      excludeSemantics: true,
+      child: TactileScale(
+        enabled: !locked,
+        child: AnimatedContainer(
+          duration: AppDurations.fast,
+          decoration: BoxDecoration(
+            color: selected
+                ? tint.withValues(alpha: isLight ? 0.12 : 0.24)
+                : (isGlass
+                      ? (isLight
+                            ? Colors.white.withValues(alpha: 0.72)
+                            : Colors.white.withValues(alpha: 0.08))
+                      : scheme.surfaceContainerLowest),
+            borderRadius: AppRadius.control,
+            border: Border.all(
+              color: selected
+                  ? tint
+                  : (isGlass
+                        ? Colors.white.withValues(alpha: isLight ? 0.85 : 0.18)
+                        : scheme.outlineVariant),
+              width: selected ? 1.6 : AppBorders.hairline,
+            ),
+          ),
+          child: Material(
+            type: MaterialType.transparency,
+            borderRadius: AppRadius.control,
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: onTap,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.md,
+                  vertical: AppSpacing.sm + 2,
+                ),
+                child: Row(
+                  children: [
+                    IconMedallion(
+                      icon: icon,
+                      tint: tint,
+                      size: 32,
+                      iconSize: 16,
+                      filled: selected,
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: Text(
+                        label,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          color: selected
+                              ? scheme.onSurface
+                              : scheme.onSurfaceVariant,
+                          fontWeight: selected
+                              ? FontWeight.w700
+                              : FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    if (selected)
+                      Icon(
+                        AppIcons.checkCircle,
+                        size: AppSizes.iconSm,
+                        color: tint,
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

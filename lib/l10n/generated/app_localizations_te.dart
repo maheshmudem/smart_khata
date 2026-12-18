@@ -333,7 +333,7 @@ class AppLocalizationsTe extends AppLocalizations {
   String get todayExpenses => 'ఖర్చులు';
 
   @override
-  String get homeQuickActions => 'త్వరిత చర్యలు';
+  String get homeQuickActions => 'త్వరిత పనులు';
 
   @override
   String get homeRecentActivity => 'ఇటీవలి ఎంట్రీలు';
@@ -679,4 +679,600 @@ class AppLocalizationsTe extends AppLocalizations {
   String ledgerBalanceAfter(String amount) {
     return 'బాకీ $amount';
   }
+
+  @override
+  String get settingsAppearance => 'రూపం';
+
+  @override
+  String get themeSystem => 'ఫోన్ సెట్టింగ్';
+
+  @override
+  String get themeLight => 'లైట్';
+
+  @override
+  String get themeDark => 'డార్క్';
+
+  @override
+  String get homeCashInDrawer => 'డ్రాయర్‌లో నగదు';
+
+  @override
+  String get homeBankAndUpi => 'బ్యాంక్ మరియు యూపీఐ';
+
+  @override
+  String homeAccountsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ఖాతాలు',
+      one: '1 ఖాతా',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get homeSeeAll => 'ఖాతాలు చూడండి';
+
+  @override
+  String get sortLabel => 'క్రమం';
+
+  @override
+  String get sortAuto => 'సాధారణం';
+
+  @override
+  String get sortHighestDue => 'ఎక్కువ బాకీ ముందుగా';
+
+  @override
+  String get sortNameAZ => 'పేరు క్రమం';
+
+  @override
+  String get sortRecent => 'ఇటీవలి లావాదేవీలు';
+
+  @override
+  String get quickFullDue => 'పూర్తి బాకీ';
+
+  @override
+  String get dueTomorrow => 'రేపు';
+
+  @override
+  String dueInDays(int days) {
+    return '$days రోజుల్లో';
+  }
+
+  @override
+  String get duePickDate => 'తేదీ ఎంచుకోండి';
+
+  @override
+  String get creditLimitLabel => 'అప్పు పరిమితి';
+
+  @override
+  String creditLimitExceeded(String amount) {
+    return 'పరిమితి మించింది $amount';
+  }
+
+  @override
+  String get phoneCopied => 'ఫోన్ నంబర్ కాపీ అయింది';
+
+  @override
+  String get actionCopyNumber => 'నంబర్ కాపీ చేయి';
+
+  @override
+  String get moreSectionBooks => 'దుకాణ ఖాతాలు';
+
+  @override
+  String get navCashBook => 'నగదు పుస్తకం';
+
+  @override
+  String get navCashBookSubtitle => 'నగదు, బ్యాంక్, యూపీఐ రాబడి మరియు ఖర్చులు';
+
+  @override
+  String get actionDailyClose => 'రోజువారీ నగదు లెక్క';
+
+  @override
+  String get actionDailyCloseSubtitle => 'నోట్లు, నాణేలు లెక్కించి సరిపోల్చండి';
+
+  @override
+  String get actionAddExpense => 'ఖర్చు జోడించు';
+
+  @override
+  String get moreVaultTitle => 'ఆఫ్‌లైన్ ఖాతా భద్రత';
+
+  @override
+  String get moreVaultSubtitle =>
+      'ఈ ఫోన్‌లో మాత్రమే సురక్షితంగా ఉంటుంది. ఇంటర్నెట్ అవసరం లేదు.';
+
+  @override
+  String get partiesSwipeHint =>
+      'చెల్లింపుకు కుడివైపు, అప్పుకు ఎడమవైపు స్వైప్ చేయండి';
+
+  @override
+  String partiesAccountSummary(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ఖాతాలు',
+      one: '1 ఖాతా',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get ledgerReversedBadge => 'రద్దు చేయబడింది';
+
+  @override
+  String get txnExpense => 'దుకాణ ఖర్చు';
+
+  @override
+  String get txnReversal => 'రద్దు ఎంట్రీ';
+
+  @override
+  String get txnCashAdjustment => 'నగదు సర్దుబాటు';
+
+  @override
+  String get txnBankAdjustment => 'బ్యాంక్ సర్దుబాటు';
+
+  @override
+  String get txnDetailTitle => 'ఎంట్రీ వివరాలు';
+
+  @override
+  String get txnEffectiveDate => 'ఎంట్రీ తేదీ';
+
+  @override
+  String get txnRecordedAt => 'నమోదైన సమయం';
+
+  @override
+  String get txnAccount => 'ఖాతా';
+
+  @override
+  String get txnParty => 'వ్యక్తి';
+
+  @override
+  String get txnNote => 'గమనిక';
+
+  @override
+  String get txnAllocations => 'బిల్లులకు సర్దుబాటు';
+
+  @override
+  String get txnReversedBanner =>
+      'ఈ ఎంట్రీ రద్దు చేయబడింది. లెక్కల భద్రత కోసం అసలు రికార్డ్ అలాగే ఉంటుంది.';
+
+  @override
+  String get txnReversalNotice => 'ఇది మునుపటి ఎంట్రీకి రద్దు నమోదు.';
+
+  @override
+  String get actionReverseEntry => 'ఈ ఎంట్రీని రద్దు చేయి';
+
+  @override
+  String get reverseTitle => 'ఎంట్రీని రద్దు చేయాలా?';
+
+  @override
+  String get reverseSubtitle =>
+      'నమోదైన ఎంట్రీలు తొలగించబడవు. రద్దు చేస్తే సమాన వ్యతిరేక ఎంట్రీ జోడించబడి, బిల్లుల సర్దుబాట్లు విడుదల అవుతాయి.';
+
+  @override
+  String get reverseReasonLabel => 'రద్దు చేయడానికి కారణం';
+
+  @override
+  String get reverseReasonHint => 'ఉదా. తప్పు మొత్తం నమోదైంది';
+
+  @override
+  String get reversePresetWrongAmount => 'తప్పు మొత్తం';
+
+  @override
+  String get reversePresetWrongParty => 'తప్పు వ్యక్తి';
+
+  @override
+  String get reversePresetDuplicate => 'రెండుసార్లు నమోదైంది';
+
+  @override
+  String get reversePresetCancelled => 'ఆర్డర్ రద్దు అయింది';
+
+  @override
+  String get reverseConfirmAction => 'రద్దు నిర్ధారించు';
+
+  @override
+  String get reverseSaved => 'ఎంట్రీ రద్దు అయింది. బాకీలు అప్‌డేట్ అయ్యాయి.';
+
+  @override
+  String get errorAlreadyReversed => 'ఈ ఎంట్రీ ఇప్పటికే రద్దు చేయబడింది.';
+
+  @override
+  String get errorCannotReverseReversal =>
+      'రద్దు ఎంట్రీని మళ్లీ రద్దు చేయలేరు.';
+
+  @override
+  String get errorReasonRequired => 'దయచేసి కారణం నమోదు చేయండి.';
+
+  @override
+  String get expenseFormTitle => 'దుకాణ ఖర్చు జోడించు';
+
+  @override
+  String get expenseCategoryLabel => 'విభాగం';
+
+  @override
+  String get expenseCategoryRequired => 'విభాగాన్ని ఎంచుకోండి.';
+
+  @override
+  String get expenseAddCategory => 'కొత్త విభాగం';
+
+  @override
+  String get expenseNewCategoryTitle => 'ఖర్చు విభాగం జోడించు';
+
+  @override
+  String get expenseNewCategoryHint => 'ఉదా. ఇంటర్నెట్, పెట్రోల్, శుభ్రత';
+
+  @override
+  String get expensePayeeLabel => 'ఎవరికి చెల్లించారు (ఐచ్ఛికం)';
+
+  @override
+  String get expensePayeeHint => 'ఉదా. ఇంటి యజమాని, కరెంట్ బిల్లు';
+
+  @override
+  String get expenseSaved => 'ఖర్చు సేవ్ అయింది.';
+
+  @override
+  String get cashBookTitle => 'నగదు పుస్తకం';
+
+  @override
+  String get cashBookOpening => 'ప్రారంభ నిల్వ';
+
+  @override
+  String get cashBookInflows => 'వచ్చిన డబ్బు';
+
+  @override
+  String get cashBookOutflows => 'వెళ్లిన డబ్బు';
+
+  @override
+  String get cashBookEmpty => 'ఈ కాలంలో నగదు లేదా బ్యాంక్ లావాదేవీలు లేవు.';
+
+  @override
+  String get cashBookPeriodToday => 'ఈ రోజు';
+
+  @override
+  String get cashBookPeriod7d => '7 రోజులు';
+
+  @override
+  String get cashBookPeriod30d => '30 రోజులు';
+
+  @override
+  String get cashBookPeriodAll => 'అన్నీ';
+
+  @override
+  String get actionCashAdjustment => 'సర్దుబాటు';
+
+  @override
+  String get cashAdjustmentTitle => 'నగదు సర్దుబాటు నమోదు';
+
+  @override
+  String get cashAdjustmentSubtitle =>
+      'సాధారణ బిల్లులు లేదా ఖర్చులు కాకుండా నగదు జమ లేదా ఉపసంహరణ జరిగినప్పుడు కారణంతో నమోదు చేయండి.';
+
+  @override
+  String get cashAdjustmentDirectionLabel => 'దిశ';
+
+  @override
+  String get cashAdjustmentInflow => 'డబ్బు జమ (లోపలికి)';
+
+  @override
+  String get cashAdjustmentOutflow => 'డబ్బు ఉపసంహరణ (బయటకు)';
+
+  @override
+  String get cashAdjustmentReasonLabel => 'కారణం';
+
+  @override
+  String get cashAdjustmentReasonHint => 'ఉదా. యజమాని పెట్టుబడి, డ్రాయర్ సవరణ';
+
+  @override
+  String get cashAdjustmentSaved => 'సర్దుబాటు నమోదైంది.';
+
+  @override
+  String get dailyCloseTitle => 'రోజువారీ నగదు ముగింపు';
+
+  @override
+  String get dailyCloseExpected => 'ఉండాల్సిన నగదు';
+
+  @override
+  String get dailyCloseCounted => 'లెక్కించిన నగదు';
+
+  @override
+  String get dailyCloseVarianceMatched => 'సరిగ్గా సరిపోయింది';
+
+  @override
+  String get dailyCloseVarianceExcess => 'అదనంగా ఉంది';
+
+  @override
+  String get dailyCloseVarianceShort => 'తక్కువగా ఉంది';
+
+  @override
+  String get dailyCloseDenominationsHeading => 'నోట్లు & నాణేలు';
+
+  @override
+  String get dailyCloseClear => 'క్లియర్';
+
+  @override
+  String get dailyCloseNoteLabel => 'ముగింపు గమనిక (ఐచ్ఛికం)';
+
+  @override
+  String get dailyCloseNoteHint =>
+      'ఉదా. రాత్రి 9 గంటలకు దుకాణం మూసేటప్పుడు తనిఖీ';
+
+  @override
+  String get dailyCloseSaveAction => 'నగదు ముగింపు సేవ్ చేయి';
+
+  @override
+  String get dailyCloseSaved => 'రోజువారీ నగదు ముగింపు సేవ్ అయింది.';
+
+  @override
+  String get dailyCloseDisclaimer =>
+      'నగదు లెక్కింపు రోజువారీ నివేదిక మాత్రమే. ఇది మీ నగదు పుస్తకం నిల్వను మార్చదు.';
+
+  @override
+  String get dailyCloseRecordAdjustment => 'నగదు సర్దుబాటు నమోదు చేయి';
+
+  @override
+  String dailyCloseRevision(int number) {
+    return 'రివిజన్ #$number';
+  }
+
+  @override
+  String get dailyCloseHistoryTitle => 'ఇటీవలి ముగింపులు';
+
+  @override
+  String get dailyCloseHistoryEmpty => 'ఇంకా సేవ్ చేసిన ముగింపులు లేవు.';
+
+  @override
+  String get reportsTitle => 'నివేదికలు';
+
+  @override
+  String get reportsTabOverview => 'సారాంశం';
+
+  @override
+  String get reportsTabOutstanding => 'బాకీలు';
+
+  @override
+  String get reportsTabAging => 'గడువు';
+
+  @override
+  String get reportsTabExpenses => 'ఖర్చులు';
+
+  @override
+  String get reportsPeriodToday => 'ఈ రోజు';
+
+  @override
+  String get reportsPeriod7d => '7 రోజులు';
+
+  @override
+  String get reportsPeriod30d => '30 రోజులు';
+
+  @override
+  String get reportsPeriodThisMonth => 'ఈ నెల';
+
+  @override
+  String get reportsPeriodAll => 'అన్నీ';
+
+  @override
+  String get reportsCustomersFlow => 'కస్టమర్ అప్పు & వసూళ్లు';
+
+  @override
+  String get reportsSuppliersFlow => 'సప్లయర్ కొనుగోళ్లు & చెల్లింపులు';
+
+  @override
+  String get reportsCreditGiven => 'ఇచ్చిన అప్పు';
+
+  @override
+  String get reportsCollected => 'వసూలైంది';
+
+  @override
+  String get reportsPurchases => 'కొనుగోళ్లు';
+
+  @override
+  String get reportsPaid => 'చెల్లించింది';
+
+  @override
+  String get reportsShopExpenses => 'దుకాణ ఖర్చులు';
+
+  @override
+  String get reportsOutstandingNone => 'ప్రస్తుతం అందరి ఖాతాలు సరిపోయాయి.';
+
+  @override
+  String get reportsCustomerDuesHeading => 'కస్టమర్లు ఇవ్వాల్సింది';
+
+  @override
+  String get reportsCustomerAdvancesHeading => 'కస్టమర్ అడ్వాన్సులు';
+
+  @override
+  String get reportsSupplierDuesHeading => 'సప్లయర్లకు ఇవ్వాల్సింది';
+
+  @override
+  String get reportsSupplierAdvancesHeading => 'సప్లయర్ అడ్వాన్సులు';
+
+  @override
+  String get reportsAgingBucket0To7 => '0–7 రోజులు';
+
+  @override
+  String get reportsAgingBucket8To15 => '8–15 రోజులు';
+
+  @override
+  String get reportsAgingBucket16To30 => '16–30 రోజులు';
+
+  @override
+  String get reportsAgingBucketOver30 => '30 రోజులకు పైగా';
+
+  @override
+  String reportsAgingChargesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count బిల్లులు',
+      one: '1 బిల్లు',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get reportsAgingSubtitle =>
+      'బిల్లు గడువు తేదీ ఆధారంగా లెక్కించబడింది (గడువు లేకపోతే ఎంట్రీ తేదీ).';
+
+  @override
+  String get reportsAgingEmpty => 'చెల్లించాల్సిన పాత బిల్లులు లేవు.';
+
+  @override
+  String get reportsExpensesEmpty => 'ఈ కాలంలో ఖర్చులు ఏవీ నమోదు కాలేదు.';
+
+  @override
+  String reportsExpenseEntriesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ఎంట్రీలు',
+      one: '1 ఎంట్రీ',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get receiptStampPaid => 'చెల్లించబడింది';
+
+  @override
+  String get receiptStampCredit => 'అప్పు బిల్లు';
+
+  @override
+  String get receiptStampPurchase => 'కొనుగోలు';
+
+  @override
+  String get receiptStampExpense => 'ఖర్చు';
+
+  @override
+  String get receiptStampReversed => 'రద్దు';
+
+  @override
+  String get receiptStampOpening => 'ప్రారంభం';
+
+  @override
+  String get receiptStampAdjusted => 'సర్దుబాటు';
+
+  @override
+  String get receiptStampTallied => 'సరిపోయింది';
+
+  @override
+  String get receiptStampExcess => 'అదనం';
+
+  @override
+  String get receiptStampShort => 'తక్కువ';
+
+  @override
+  String get receiptHeaderSlip => 'డిజిటల్ బిల్లు రసీదు';
+
+  @override
+  String receiptNumberLabel(String id) {
+    return 'రసీదు #$id';
+  }
+
+  @override
+  String get actionCopyReceipt => 'బిల్లు రసీదు కాపీ';
+
+  @override
+  String get receiptCopied =>
+      'బిల్లు రసీదు కాపీ అయింది — వాట్సాప్ లేదా SMS లో పంపండి.';
+
+  @override
+  String get actionCopyReminder => 'రిమైండర్ కాపీ';
+
+  @override
+  String get reminderCopied =>
+      'చెల్లింపు రిమైండర్ కాపీ అయింది — వాట్సాప్ లేదా SMS లో పంపండి.';
+
+  @override
+  String reminderTemplate(String partyName, String shopName, String amount) {
+    return 'నమస్తే $partyName గారు, $shopName లో మీ బాకీ $amount ఉంది. ధన్యవాదాలు!';
+  }
+
+  @override
+  String get tooltipHideBalances => 'మొత్తాలను దాచు';
+
+  @override
+  String get tooltipShowBalances => 'మొత్తాలను చూపు';
+
+  @override
+  String homeOverdueTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count గడువు దాటిన బిల్లులు',
+      one: '1 గడువు దాటిన బిల్లు',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get homeOverdueAction => 'చూడండి';
+
+  @override
+  String get calculatorTitle => 'బిల్లు క్యాలిక్యులేటర్';
+
+  @override
+  String get calculatorTooltip => 'బిల్లు క్యాలిక్యులేటర్ తెరువు';
+
+  @override
+  String get calculatorIncludeBreakdown => 'లెక్క వివరాలను గమనికలో చేర్చు';
+
+  @override
+  String calculatorUseAmount(String amount) {
+    return '$amount వాడు';
+  }
+
+  @override
+  String get calculatorEmptyHint =>
+      'బిల్లు మొత్తం లెక్కించడానికి సంఖ్యలను నొక్కండి';
+
+  @override
+  String get khataBookLabel => 'ఖాతా పుస్తకం';
+
+  @override
+  String get khataSupplierBookLabel => 'సప్లయర్ పుస్తకం';
+
+  @override
+  String get zReportTitle => 'రోజు ముగింపు నగదు రసీదు';
+
+  @override
+  String get settingsVisualStyle => 'డిజైన్ శైలి';
+
+  @override
+  String get visualStyleNormal => 'సాధారణం';
+
+  @override
+  String get visualStyleNormalHint => 'స్పష్టమైన కార్డులు మరియు సులభమైన దృశ్యం';
+
+  @override
+  String get visualStyleGlass => 'లిక్విడ్ గ్లాస్';
+
+  @override
+  String get visualStyleGlassHint =>
+      'గాజు మెరుపు కార్డులు మరియు ఫ్లోటింగ్ బార్';
+
+  @override
+  String get sampleDataTryAction => 'నమూనా షాప్ డేటాతో ప్రయత్నించండి';
+
+  @override
+  String get sampleDataLoadTitle => 'నమూనా షాప్ డేటా లోడ్ చేయి';
+
+  @override
+  String get sampleDataLoadSubtitle =>
+      'ఉదాహరణ కస్టమర్లు, బిల్లులు, ఖర్చులు మరియు నగదు లెక్క జోడించు';
+
+  @override
+  String get sampleDataConfirmTitle => 'నమూనా షాప్ డేటా లోడ్ చేయాలా?';
+
+  @override
+  String get sampleDataConfirmBody =>
+      'అన్ని స్క్రీన్లను ఆఫ్‌లైన్‌లో చూడటానికి ఇది ఉదాహరణ కస్టమర్లు, సప్లయర్లు, బిల్లులు, ఖర్చులు మరియు రోజువారీ నగదు లెక్కను జోడిస్తుంది. మీరు ఎప్పుడైనా రీసెట్ ద్వారా మొత్తం డేటాను తొలగించవచ్చు.';
+
+  @override
+  String get sampleDataConfirmAction => 'నమూనా డేటా లోడ్ చేయి';
+
+  @override
+  String get sampleDataLoadedMessage =>
+      'నమూనా షాప్ డేటా లోడ్ అయింది — హోమ్, పార్టీలు, క్యాష్ బుక్ మరియు రిపోర్టులు చూడండి.';
+
+  @override
+  String get sampleDataLoading => 'నమూనా షాప్ సిద్ధం అవుతోంది…';
 }

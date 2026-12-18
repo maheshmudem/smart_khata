@@ -333,4 +333,13 @@ class _UnusedLedger implements LedgerRepository {
   @override
   Stream<Result<List<LedgerLine>>> watchLedger(String accountId, int limit) =>
       throw StateError('must not be reached');
+
+  @override
+  Future<Result<TransactionDetail?>> getTransactionDetail(
+    String transactionId,
+  ) => throw StateError('must not be reached');
+
+  @override
+  Future<Result<String>> reverse(ReverseTransactionCommand command) =>
+      throw StateError('must not be reached');
 }

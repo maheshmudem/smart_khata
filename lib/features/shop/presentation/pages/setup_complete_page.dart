@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:smart_khata/core/theme/app_colors.dart';
+import 'package:smart_khata/core/theme/app_icons.dart';
 import 'package:smart_khata/core/theme/app_tokens.dart';
 import 'package:smart_khata/core/widgets/app_buttons.dart';
 import 'package:smart_khata/core/widgets/app_cards.dart';
 import 'package:smart_khata/core/widgets/l10n_extensions.dart';
+import 'package:smart_khata/core/widgets/liquid_glass.dart';
 import 'package:smart_khata/core/widgets/state_views.dart';
 import 'package:smart_khata/features/onboarding/presentation/cubit/onboarding_cubit.dart';
 import 'package:smart_khata/features/onboarding/presentation/widgets/onboarding_header.dart';
@@ -44,7 +46,7 @@ class _SetupCompletePageState extends State<SetupCompletePage> {
     return PopScope(
       // The shop exists now; going back to the form would only confuse.
       canPop: false,
-      child: Scaffold(
+      child: AppScaffold(
         body: SafeArea(
           child: Column(
             children: [
@@ -54,24 +56,24 @@ class _SetupCompletePageState extends State<SetupCompletePage> {
                   children: [
                     OnboardingHeader(
                       step: 3,
-                      icon: Icons.verified_rounded,
+                      icon: AppIcons.shieldOk,
                       title: l10n.setupCompleteTitle,
                     ),
                     AppCard(
                       child: Column(
                         children: [
                           _Point(
-                            icon: Icons.phone_android,
+                            icon: AppIcons.shieldOk,
                             color: theme.colorScheme.primary,
                             text: l10n.setupCompleteStorage,
                           ),
                           _Point(
-                            icon: Icons.wifi_off_rounded,
+                            icon: AppIcons.offline,
                             color: theme.colorScheme.primary,
                             text: l10n.setupCompleteOffline,
                           ),
                           _Point(
-                            icon: Icons.warning_amber_rounded,
+                            icon: AppIcons.shieldWarn,
                             color: semantic.warning,
                             text: l10n.setupCompleteBackup,
                           ),
@@ -89,7 +91,6 @@ class _SetupCompletePageState extends State<SetupCompletePage> {
                   ],
                   AppPrimaryButton(
                     label: l10n.actionOpenDashboard,
-                    icon: Icons.arrow_forward,
                     isLoading: _saving,
                     onPressed: _finish,
                   ),
@@ -117,7 +118,7 @@ class _Point extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: color),
+          IconMedallion(icon: icon, tint: color, size: 32, iconSize: 16),
           const SizedBox(width: AppSpacing.md),
           Expanded(
             child: Text(text, style: Theme.of(context).textTheme.bodyLarge),
