@@ -16,6 +16,7 @@ class ShopProfilePage extends StatelessWidget {
       appBar: AppBar(title: Text(l10n.shopProfileTitle)),
       body: ShopFormView(
         submitLabel: l10n.actionSave,
+        showLivePreview: true,
         onSaved: () {
           showSavedMessage(context, l10n.shopProfileSaved);
           context.pop();

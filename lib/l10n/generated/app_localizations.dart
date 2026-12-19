@@ -2395,6 +2395,1284 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Setting up sample shop…'**
   String get sampleDataLoading;
+
+  /// No description provided for @settingsThemeStudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme & appearance'**
+  String get settingsThemeStudio;
+
+  /// No description provided for @settingsBackground.
+  ///
+  /// In en, this message translates to:
+  /// **'Background'**
+  String get settingsBackground;
+
+  /// No description provided for @bgThemeStudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Studio'**
+  String get bgThemeStudio;
+
+  /// No description provided for @bgThemePlain.
+  ///
+  /// In en, this message translates to:
+  /// **'Plain'**
+  String get bgThemePlain;
+
+  /// No description provided for @bgThemeOcean.
+  ///
+  /// In en, this message translates to:
+  /// **'Ocean'**
+  String get bgThemeOcean;
+
+  /// No description provided for @bgThemeEmerald.
+  ///
+  /// In en, this message translates to:
+  /// **'Emerald'**
+  String get bgThemeEmerald;
+
+  /// No description provided for @bgThemeSunset.
+  ///
+  /// In en, this message translates to:
+  /// **'Sunset'**
+  String get bgThemeSunset;
+
+  /// No description provided for @bgThemeIris.
+  ///
+  /// In en, this message translates to:
+  /// **'Iris'**
+  String get bgThemeIris;
+
+  /// No description provided for @bgThemeTitanium.
+  ///
+  /// In en, this message translates to:
+  /// **'Titanium'**
+  String get bgThemeTitanium;
+
+  /// No description provided for @actionEditProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get actionEditProfile;
+
+  /// No description provided for @badgeOfflineOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline'**
+  String get badgeOfflineOnly;
+
+  /// No description provided for @shopPreviewLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Shop card preview'**
+  String get shopPreviewLabel;
+
+  /// No description provided for @shopPreviewPlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'Your shop name'**
+  String get shopPreviewPlaceholder;
+
+  /// No description provided for @actionCopyStatement.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy statement'**
+  String get actionCopyStatement;
+
+  /// No description provided for @statementCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Account statement copied — paste into WhatsApp or SMS.'**
+  String get statementCopied;
+
+  /// No description provided for @statementHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'{partyName} — Account statement'**
+  String statementHeader(String partyName);
+
+  /// No description provided for @statementBalanceLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Current balance: {amount} ({direction})'**
+  String statementBalanceLine(String amount, String direction);
+
+  /// No description provided for @statementRecentHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent entries:'**
+  String get statementRecentHeading;
+
+  /// No description provided for @actionCopyShopCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy card'**
+  String get actionCopyShopCard;
+
+  /// No description provided for @shopCardCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Shop card copied — paste into WhatsApp or SMS.'**
+  String get shopCardCopied;
+
+  /// No description provided for @profileDetailsProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{filled} of {total} details'**
+  String profileDetailsProgress(int filled, int total);
+
+  /// No description provided for @profileSectionIdentity.
+  ///
+  /// In en, this message translates to:
+  /// **'Shop identity'**
+  String get profileSectionIdentity;
+
+  /// No description provided for @spotlightTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick search'**
+  String get spotlightTitle;
+
+  /// No description provided for @spotlightSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search customers or suppliers…'**
+  String get spotlightSearchHint;
+
+  /// No description provided for @spotlightTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Search parties'**
+  String get spotlightTooltip;
+
+  /// No description provided for @spotlightNoMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching customer or supplier'**
+  String get spotlightNoMatches;
+
+  /// No description provided for @spotlightEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your first customer or supplier to search here.'**
+  String get spotlightEmpty;
+
+  /// No description provided for @quickAddCalculatorHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Total up items at the counter'**
+  String get quickAddCalculatorHint;
+
+  /// No description provided for @calculatorCopyTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy total'**
+  String get calculatorCopyTotal;
+
+  /// No description provided for @calculatorCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Bill total copied — paste anywhere.'**
+  String get calculatorCopied;
+
+  /// No description provided for @dailyCloseMatchExpected.
+  ///
+  /// In en, this message translates to:
+  /// **'Match expected'**
+  String get dailyCloseMatchExpected;
+
+  /// No description provided for @dailyCloseCopySlip.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy cash slip'**
+  String get dailyCloseCopySlip;
+
+  /// No description provided for @dailyCloseSlipCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Day-end cash slip copied — paste into WhatsApp or SMS.'**
+  String get dailyCloseSlipCopied;
+
+  /// No description provided for @reportsCopySummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy report'**
+  String get reportsCopySummary;
+
+  /// No description provided for @reportsSummaryCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Report summary copied — paste into WhatsApp or SMS.'**
+  String get reportsSummaryCopied;
+
+  /// No description provided for @quickNoteGroceries.
+  ///
+  /// In en, this message translates to:
+  /// **'Groceries'**
+  String get quickNoteGroceries;
+
+  /// No description provided for @quickNoteRiceDal.
+  ///
+  /// In en, this message translates to:
+  /// **'Rice & dal'**
+  String get quickNoteRiceDal;
+
+  /// No description provided for @quickNoteOilSpices.
+  ///
+  /// In en, this message translates to:
+  /// **'Oil & spices'**
+  String get quickNoteOilSpices;
+
+  /// No description provided for @quickNoteMonthlyRation.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly ration'**
+  String get quickNoteMonthlyRation;
+
+  /// No description provided for @quickNoteCounterCash.
+  ///
+  /// In en, this message translates to:
+  /// **'Counter cash'**
+  String get quickNoteCounterCash;
+
+  /// No description provided for @quickNoteUpiPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'UPI payment'**
+  String get quickNoteUpiPayment;
+
+  /// No description provided for @quickNotePartPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Part payment'**
+  String get quickNotePartPayment;
+
+  /// No description provided for @quickNoteFullSettlement.
+  ///
+  /// In en, this message translates to:
+  /// **'Full settlement'**
+  String get quickNoteFullSettlement;
+
+  /// No description provided for @quickNoteWholesaleStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Wholesale stock'**
+  String get quickNoteWholesaleStock;
+
+  /// No description provided for @quickNoteBeverages.
+  ///
+  /// In en, this message translates to:
+  /// **'Beverages & snacks'**
+  String get quickNoteBeverages;
+
+  /// No description provided for @quickNoteBankTransfer.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank transfer'**
+  String get quickNoteBankTransfer;
+
+  /// No description provided for @homeReceiptAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Receipt'**
+  String get homeReceiptAction;
+
+  /// No description provided for @homeTodayCollectedPct.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% collected today'**
+  String homeTodayCollectedPct(int percent);
+
+  /// No description provided for @homeDrawerTallied.
+  ///
+  /// In en, this message translates to:
+  /// **'Tallied'**
+  String get homeDrawerTallied;
+
+  /// No description provided for @homeDrawerShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Short {amount}'**
+  String homeDrawerShort(String amount);
+
+  /// No description provided for @homeDrawerExcess.
+  ///
+  /// In en, this message translates to:
+  /// **'Excess {amount}'**
+  String homeDrawerExcess(String amount);
+
+  /// No description provided for @homeDrawerNotClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Close cash'**
+  String get homeDrawerNotClosed;
+
+  /// No description provided for @homeNeedsAttention.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs attention'**
+  String get homeNeedsAttention;
+
+  /// No description provided for @homeAttentionCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} items'**
+  String homeAttentionCount(int count);
+
+  /// No description provided for @homeAlertOverdueDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{days}d overdue'**
+  String homeAlertOverdueDays(int days);
+
+  /// No description provided for @homeAlertDueToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Due today'**
+  String get homeAlertDueToday;
+
+  /// No description provided for @homeAlertDueInDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Due in {days}d'**
+  String homeAlertDueInDays(int days);
+
+  /// No description provided for @homeAlertCreditLimitUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% of limit'**
+  String homeAlertCreditLimitUsed(int percent);
+
+  /// No description provided for @homeAlertBillsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 bill} other{{count} bills}}'**
+  String homeAlertBillsCount(int count);
+
+  /// No description provided for @homeActionRemind.
+  ///
+  /// In en, this message translates to:
+  /// **'Remind'**
+  String get homeActionRemind;
+
+  /// No description provided for @homeActionCollect.
+  ///
+  /// In en, this message translates to:
+  /// **'Collect'**
+  String get homeActionCollect;
+
+  /// No description provided for @homeActionPayNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay now'**
+  String get homeActionPayNow;
+
+  /// No description provided for @homeActionOpenKhata.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Khata'**
+  String get homeActionOpenKhata;
+
+  /// No description provided for @homePulseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'7-day pulse'**
+  String get homePulseTitle;
+
+  /// No description provided for @homePulseCreditAndCollected.
+  ///
+  /// In en, this message translates to:
+  /// **'Credit & collected'**
+  String get homePulseCreditAndCollected;
+
+  /// No description provided for @homePulseExpenses.
+  ///
+  /// In en, this message translates to:
+  /// **'Expenses'**
+  String get homePulseExpenses;
+
+  /// No description provided for @homePulseCopyBrief.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy brief'**
+  String get homePulseCopyBrief;
+
+  /// No description provided for @homeDailyBriefCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily shop brief copied — paste into WhatsApp or SMS.'**
+  String get homeDailyBriefCopied;
+
+  /// No description provided for @homeFilterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get homeFilterAll;
+
+  /// No description provided for @homeFilterCredit.
+  ///
+  /// In en, this message translates to:
+  /// **'Credit'**
+  String get homeFilterCredit;
+
+  /// No description provided for @homeFilterPayments.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments'**
+  String get homeFilterPayments;
+
+  /// No description provided for @homeFilterPurchases.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchases'**
+  String get homeFilterPurchases;
+
+  /// No description provided for @homeFilterExpenses.
+  ///
+  /// In en, this message translates to:
+  /// **'Expenses'**
+  String get homeFilterExpenses;
+
+  /// No description provided for @homeFilterEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching recent entries'**
+  String get homeFilterEmpty;
+
+  /// No description provided for @homeHeroPartiesDue.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{All clear} =1{1 party due} other{{count} parties due}}'**
+  String homeHeroPartiesDue(int count);
+
+  /// No description provided for @homeHeroCashLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash'**
+  String get homeHeroCashLabel;
+
+  /// No description provided for @homeHeroBankLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank & UPI'**
+  String get homeHeroBankLabel;
+
+  /// No description provided for @homeBriefHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'{shopName} — Daily summary ({date})'**
+  String homeBriefHeader(String shopName, String date);
+
+  /// No description provided for @homeBriefTodayLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Today: Credit {credit} | Collected {collected} | Expenses {expenses}'**
+  String homeBriefTodayLine(String credit, String collected, String expenses);
+
+  /// No description provided for @homeBriefBalancesLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Customers owe: {customersOwed} | Suppliers due: {suppliersOwed}'**
+  String homeBriefBalancesLine(String customersOwed, String suppliersOwed);
+
+  /// No description provided for @homeBriefDrawerLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash in drawer: {cash} | Bank & UPI: {bank}'**
+  String homeBriefDrawerLine(String cash, String bank);
+
+  /// No description provided for @homeBriefOverdueLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue customer bills: {count} ({amount})'**
+  String homeBriefOverdueLine(int count, String amount);
+
+  /// No description provided for @reportsCollectionRate.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% collected'**
+  String reportsCollectionRate(int percent);
+
+  /// No description provided for @moreCustomersCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} customers'**
+  String moreCustomersCount(int count);
+
+  /// No description provided for @moreSuppliersCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} suppliers'**
+  String moreSuppliersCount(int count);
+
+  /// No description provided for @moreActionDailyBrief.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily brief'**
+  String get moreActionDailyBrief;
+
+  /// No description provided for @billStyleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Bill template'**
+  String get billStyleTitle;
+
+  /// No description provided for @billStyleThermal.
+  ///
+  /// In en, this message translates to:
+  /// **'Thermal'**
+  String get billStyleThermal;
+
+  /// No description provided for @billStyleExecutive.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice'**
+  String get billStyleExecutive;
+
+  /// No description provided for @billStyleHeritage.
+  ///
+  /// In en, this message translates to:
+  /// **'Khata'**
+  String get billStyleHeritage;
+
+  /// No description provided for @billReadyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Bill ready to share'**
+  String get billReadyTitle;
+
+  /// No description provided for @billTypeCredit.
+  ///
+  /// In en, this message translates to:
+  /// **'Credit bill'**
+  String get billTypeCredit;
+
+  /// No description provided for @billTypePaymentReceipt.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment receipt'**
+  String get billTypePaymentReceipt;
+
+  /// No description provided for @billTypePurchase.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase voucher'**
+  String get billTypePurchase;
+
+  /// No description provided for @billTypeSupplierPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Supplier payment slip'**
+  String get billTypeSupplierPayment;
+
+  /// No description provided for @billTypeExpense.
+  ///
+  /// In en, this message translates to:
+  /// **'Expense voucher'**
+  String get billTypeExpense;
+
+  /// No description provided for @billTypeOpening.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening balance slip'**
+  String get billTypeOpening;
+
+  /// No description provided for @billTypeReversal.
+  ///
+  /// In en, this message translates to:
+  /// **'Reversal voucher'**
+  String get billTypeReversal;
+
+  /// No description provided for @billVoucherLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Voucher'**
+  String get billVoucherLabel;
+
+  /// No description provided for @billCustomerAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer account'**
+  String get billCustomerAccount;
+
+  /// No description provided for @billSupplierAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Supplier account'**
+  String get billSupplierAccount;
+
+  /// No description provided for @billModeCash.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid in cash'**
+  String get billModeCash;
+
+  /// No description provided for @billModeUpi.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid online · UPI'**
+  String get billModeUpi;
+
+  /// No description provided for @billModeBank.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid online · Bank'**
+  String get billModeBank;
+
+  /// No description provided for @billModeCredit.
+  ///
+  /// In en, this message translates to:
+  /// **'On credit'**
+  String get billModeCredit;
+
+  /// No description provided for @billRefLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Ref / UTR'**
+  String get billRefLabel;
+
+  /// No description provided for @billRefHintPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'UTR / UPI transaction ID (optional)'**
+  String get billRefHintPayment;
+
+  /// No description provided for @billRefHintCharge.
+  ///
+  /// In en, this message translates to:
+  /// **'Bill / slip number (optional)'**
+  String get billRefHintCharge;
+
+  /// No description provided for @billPreviousBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous balance'**
+  String get billPreviousBalance;
+
+  /// No description provided for @billThisEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'This entry'**
+  String get billThisEntry;
+
+  /// No description provided for @billClosingBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Closing balance'**
+  String get billClosingBalance;
+
+  /// No description provided for @billSettledBills.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Settled 1 open bill ({amount})} other{Settled {count} open bills ({amount})}}'**
+  String billSettledBills(int count, String amount);
+
+  /// No description provided for @billStampPaidCash.
+  ///
+  /// In en, this message translates to:
+  /// **'PAID · CASH'**
+  String get billStampPaidCash;
+
+  /// No description provided for @billStampPaidOnline.
+  ///
+  /// In en, this message translates to:
+  /// **'PAID · ONLINE'**
+  String get billStampPaidOnline;
+
+  /// No description provided for @billStampCreditDue.
+  ///
+  /// In en, this message translates to:
+  /// **'CREDIT BILL'**
+  String get billStampCreditDue;
+
+  /// No description provided for @billStampSettled.
+  ///
+  /// In en, this message translates to:
+  /// **'SETTLED'**
+  String get billStampSettled;
+
+  /// No description provided for @billStampReversed.
+  ///
+  /// In en, this message translates to:
+  /// **'REVERSED'**
+  String get billStampReversed;
+
+  /// No description provided for @billItemsHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get billItemsHeading;
+
+  /// No description provided for @billFooterThanks.
+  ///
+  /// In en, this message translates to:
+  /// **'Thank you for your business!'**
+  String get billFooterThanks;
+
+  /// No description provided for @billFooterVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded locally on Smart Khata'**
+  String get billFooterVerified;
+
+  /// No description provided for @billAuthorizedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Authorized by {owner}'**
+  String billAuthorizedBy(String owner);
+
+  /// No description provided for @actionSendWhatsApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Send on WhatsApp'**
+  String get actionSendWhatsApp;
+
+  /// No description provided for @actionShareBill.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get actionShareBill;
+
+  /// No description provided for @actionSaveBillImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get actionSaveBillImage;
+
+  /// No description provided for @actionCopyText.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy text'**
+  String get actionCopyText;
+
+  /// No description provided for @actionDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get actionDone;
+
+  /// No description provided for @actionCall.
+  ///
+  /// In en, this message translates to:
+  /// **'Call'**
+  String get actionCall;
+
+  /// No description provided for @actionShareStatement.
+  ///
+  /// In en, this message translates to:
+  /// **'Share statement'**
+  String get actionShareStatement;
+
+  /// No description provided for @statementCardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Account statement'**
+  String get statementCardTitle;
+
+  /// No description provided for @shareOpeningWhatsApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening WhatsApp with your bill…'**
+  String get shareOpeningWhatsApp;
+
+  /// No description provided for @shareSheetOpened.
+  ///
+  /// In en, this message translates to:
+  /// **'Share options opened.'**
+  String get shareSheetOpened;
+
+  /// No description provided for @billImageSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Bill image saved to Photos (Pictures/SmartKhata).'**
+  String get billImageSaved;
+
+  /// No description provided for @billImageSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save bill image right now.'**
+  String get billImageSaveFailed;
+
+  /// No description provided for @reportsPaymentSplitTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash vs. Online register'**
+  String get reportsPaymentSplitTitle;
+
+  /// No description provided for @reportsMoneyIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Money received'**
+  String get reportsMoneyIn;
+
+  /// No description provided for @reportsMoneyOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Money paid out'**
+  String get reportsMoneyOut;
+
+  /// No description provided for @reportsChannelCash.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash'**
+  String get reportsChannelCash;
+
+  /// No description provided for @reportsChannelUpi.
+  ///
+  /// In en, this message translates to:
+  /// **'UPI'**
+  String get reportsChannelUpi;
+
+  /// No description provided for @reportsChannelBank.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank'**
+  String get reportsChannelBank;
+
+  /// No description provided for @reportsShareSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Share report'**
+  String get reportsShareSummary;
+
+  /// No description provided for @shopUpiIdLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Shop UPI ID'**
+  String get shopUpiIdLabel;
+
+  /// No description provided for @shopUpiIdHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional (e.g. yourshop@upi). Adds a scan-to-pay QR on unpaid bills & standee.'**
+  String get shopUpiIdHelper;
+
+  /// No description provided for @shopUpiIdInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid UPI ID like name@bank.'**
+  String get shopUpiIdInvalid;
+
+  /// No description provided for @shopUpiQrActiveBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'UPI QR ready on bills & counter standee'**
+  String get shopUpiQrActiveBadge;
+
+  /// No description provided for @upiQrTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shop UPI QR'**
+  String get upiQrTitle;
+
+  /// No description provided for @upiQrActionPill.
+  ///
+  /// In en, this message translates to:
+  /// **'UPI QR'**
+  String get upiQrActionPill;
+
+  /// No description provided for @upiQrPayPill.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay QR'**
+  String get upiQrPayPill;
+
+  /// No description provided for @upiQrScanToPay.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan to pay via UPI'**
+  String get upiQrScanToPay;
+
+  /// No description provided for @upiQrScanToPayAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan to pay {amount} via UPI'**
+  String upiQrScanToPayAmount(String amount);
+
+  /// No description provided for @upiQrSetPromptTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your shop UPI ID'**
+  String get upiQrSetPromptTitle;
+
+  /// No description provided for @upiQrSetPromptBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Save your shop UPI ID once to show a counter QR standee and print scan-to-pay codes on unpaid credit bills.'**
+  String get upiQrSetPromptBody;
+
+  /// No description provided for @upiQrSetNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Add UPI ID'**
+  String get upiQrSetNow;
+
+  /// No description provided for @upiQrAmountHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom amount (optional)'**
+  String get upiQrAmountHint;
+
+  /// No description provided for @upiQrClearAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get upiQrClearAmount;
+
+  /// No description provided for @upiQrCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'UPI ID copied.'**
+  String get upiQrCopied;
+
+  /// No description provided for @upiQrRecordPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Record UPI payment'**
+  String get upiQrRecordPayment;
+
+  /// No description provided for @upiQrShareCaption.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay {shopName} via UPI ({upiId})'**
+  String upiQrShareCaption(String shopName, String upiId);
+
+  /// No description provided for @upiQrShareCaptionAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay {amount} to {shopName} via UPI ({upiId})'**
+  String upiQrShareCaptionAmount(String amount, String shopName, String upiId);
+
+  /// No description provided for @upiQrSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'UPI QR card saved to Photos (Pictures/SmartKhata).'**
+  String get upiQrSaved;
+
+  /// No description provided for @vaultTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup & export vault'**
+  String get vaultTitle;
+
+  /// No description provided for @vaultSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline backups, verified restore & CSV'**
+  String get vaultSubtitle;
+
+  /// No description provided for @vaultHealthNever.
+  ///
+  /// In en, this message translates to:
+  /// **'No backup created yet'**
+  String get vaultHealthNever;
+
+  /// No description provided for @vaultHealthNeverHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Create an offline backup file so your ledger stays safe if you change phones.'**
+  String get vaultHealthNeverHint;
+
+  /// No description provided for @vaultHealthBackedUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Last backed up {date}'**
+  String vaultHealthBackedUp(String date);
+
+  /// No description provided for @vaultRecordsSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{parties} parties · {entries} entries · {closings} closings'**
+  String vaultRecordsSummary(int parties, int entries, int closings);
+
+  /// No description provided for @vaultActionBackupNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Back up shop now'**
+  String get vaultActionBackupNow;
+
+  /// No description provided for @vaultActionShareLast.
+  ///
+  /// In en, this message translates to:
+  /// **'Share backup file'**
+  String get vaultActionShareLast;
+
+  /// No description provided for @vaultActionRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore from backup'**
+  String get vaultActionRestore;
+
+  /// No description provided for @vaultActionExportCsv.
+  ///
+  /// In en, this message translates to:
+  /// **'Export CSV for accountant'**
+  String get vaultActionExportCsv;
+
+  /// No description provided for @vaultCsvSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Excel & Tally-ready register with UTRs, modes & exact rupees'**
+  String get vaultCsvSubtitle;
+
+  /// No description provided for @vaultHistoryHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup history'**
+  String get vaultHistoryHeading;
+
+  /// No description provided for @vaultHistoryEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Your verified local backups will appear here.'**
+  String get vaultHistoryEmpty;
+
+  /// No description provided for @vaultChecksumTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Check {code}'**
+  String vaultChecksumTag(String code);
+
+  /// No description provided for @vaultBackupSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup saved to Downloads/SmartKhata ({fileName}).'**
+  String vaultBackupSaved(String fileName);
+
+  /// No description provided for @vaultBackupReadyShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup ready — choose where to save or share.'**
+  String get vaultBackupReadyShare;
+
+  /// No description provided for @vaultCsvSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Accountant CSV saved to Downloads/SmartKhata ({count} rows).'**
+  String vaultCsvSaved(int count);
+
+  /// No description provided for @vaultCsvEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No entries found to export yet.'**
+  String get vaultCsvEmpty;
+
+  /// No description provided for @vaultRestoreInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'That file is not a valid Smart Khata backup.'**
+  String get vaultRestoreInvalid;
+
+  /// No description provided for @vaultRestorePreviewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore this shop backup?'**
+  String get vaultRestorePreviewTitle;
+
+  /// No description provided for @vaultRestorePreviewBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This replaces all current data on this phone with the backup below and restarts the app.'**
+  String get vaultRestorePreviewBody;
+
+  /// No description provided for @vaultRestoreShopLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Shop in backup'**
+  String get vaultRestoreShopLabel;
+
+  /// No description provided for @vaultRestoreConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore backup'**
+  String get vaultRestoreConfirm;
+
+  /// No description provided for @vaultRestoreDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup restored.'**
+  String get vaultRestoreDone;
+
+  /// No description provided for @auditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shop audit trail'**
+  String get auditTitle;
+
+  /// No description provided for @auditSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reversals, cash adjustments & ledger log'**
+  String get auditSubtitle;
+
+  /// No description provided for @auditEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No audit events yet'**
+  String get auditEmptyTitle;
+
+  /// No description provided for @auditEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Reversals, cash adjustments, opening balances, and shop changes are logged here permanently.'**
+  String get auditEmptyBody;
+
+  /// No description provided for @auditActionShopCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'Shop created'**
+  String get auditActionShopCreated;
+
+  /// No description provided for @auditActionShopUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Shop profile updated'**
+  String get auditActionShopUpdated;
+
+  /// No description provided for @auditActionPartyCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'Party added'**
+  String get auditActionPartyCreated;
+
+  /// No description provided for @auditActionPartyUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Party updated'**
+  String get auditActionPartyUpdated;
+
+  /// No description provided for @auditActionPartyArchived.
+  ///
+  /// In en, this message translates to:
+  /// **'Party archived'**
+  String get auditActionPartyArchived;
+
+  /// No description provided for @auditActionPartyReactivated.
+  ///
+  /// In en, this message translates to:
+  /// **'Party reactivated'**
+  String get auditActionPartyReactivated;
+
+  /// No description provided for @auditActionOpeningBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening balance posted'**
+  String get auditActionOpeningBalance;
+
+  /// No description provided for @auditActionReversed.
+  ///
+  /// In en, this message translates to:
+  /// **'Entry reversed'**
+  String get auditActionReversed;
+
+  /// No description provided for @auditActionCashAdjusted.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash drawer adjusted'**
+  String get auditActionCashAdjusted;
+
+  /// No description provided for @auditActionCategoryArchived.
+  ///
+  /// In en, this message translates to:
+  /// **'Expense category archived'**
+  String get auditActionCategoryArchived;
+
+  /// No description provided for @auditActionOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded action'**
+  String get auditActionOther;
+
+  /// No description provided for @searchUniversalHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search party, UTR, bill no., note or ₹…'**
+  String get searchUniversalHint;
+
+  /// No description provided for @searchTabAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get searchTabAll;
+
+  /// No description provided for @searchTabParties.
+  ///
+  /// In en, this message translates to:
+  /// **'Parties'**
+  String get searchTabParties;
+
+  /// No description provided for @searchTabBills.
+  ///
+  /// In en, this message translates to:
+  /// **'Bills & UTRs'**
+  String get searchTabBills;
+
+  /// No description provided for @searchSectionParties.
+  ///
+  /// In en, this message translates to:
+  /// **'Parties'**
+  String get searchSectionParties;
+
+  /// No description provided for @searchSectionBills.
+  ///
+  /// In en, this message translates to:
+  /// **'Matching bills & payments'**
+  String get searchSectionBills;
+
+  /// No description provided for @searchNoBillsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Try a UTR number, bill ref (e.g. BILL-104), note, or rupee amount.'**
+  String get searchNoBillsHint;
+
+  /// No description provided for @closingProofTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily closing slip'**
+  String get closingProofTitle;
+
+  /// No description provided for @closingShareProof.
+  ///
+  /// In en, this message translates to:
+  /// **'Share closing slip'**
+  String get closingShareProof;
+
+  /// No description provided for @closingStampTallied.
+  ///
+  /// In en, this message translates to:
+  /// **'TALLIED'**
+  String get closingStampTallied;
+
+  /// No description provided for @closingStampShort.
+  ///
+  /// In en, this message translates to:
+  /// **'CASH SHORT'**
+  String get closingStampShort;
+
+  /// No description provided for @closingStampOver.
+  ///
+  /// In en, this message translates to:
+  /// **'CASH OVER'**
+  String get closingStampOver;
+
+  /// No description provided for @closingDenominationsHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash count breakdown'**
+  String get closingDenominationsHeading;
+
+  /// No description provided for @closingCoinsLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Coins'**
+  String get closingCoinsLine;
+
+  /// No description provided for @closingTapToViewProof.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap any closing to view & share proof slip'**
+  String get closingTapToViewProof;
 }
 
 class _AppLocalizationsDelegate

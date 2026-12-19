@@ -56,32 +56,27 @@ class AppTextField extends StatelessWidget {
   final bool autofocus;
   final Widget? prefixIcon;
 
-  /// Optional Lucide icon rendered inside a crisp tinted micro-badge.
+  /// Optional Lucide icon rendered cleanly as a bare leading glyph.
   final IconData? leadingIcon;
   final Color? leadingTint;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final tint = leadingTint ?? scheme.primary;
+    final tint = leadingTint ?? scheme.onSurfaceVariant;
     final resolvedPrefix =
         prefixIcon ??
         (leadingIcon == null
             ? null
             : Padding(
                 padding: const EdgeInsets.only(
-                  left: AppSpacing.sm + 2,
-                  right: AppSpacing.xs,
+                  left: AppSpacing.md,
+                  right: AppSpacing.sm + 2,
                 ),
-                child: Container(
-                  width: 30,
-                  height: 30,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: tint.withValues(alpha: 0.11),
-                    borderRadius: AppRadius.badge,
-                  ),
-                  child: Icon(leadingIcon, size: AppSizes.iconSm, color: tint),
+                child: Icon(
+                  leadingIcon,
+                  size: AppSizes.iconSm + 2,
+                  color: tint.withValues(alpha: 0.85),
                 ),
               ));
 
@@ -103,7 +98,7 @@ class AppTextField extends StatelessWidget {
         helperText: helperText,
         prefixIcon: resolvedPrefix,
         prefixIconConstraints: leadingIcon != null && prefixIcon == null
-            ? const BoxConstraints(minWidth: 44, minHeight: 38)
+            ? const BoxConstraints(minWidth: 42, minHeight: 24)
             : null,
         counterText: '',
       ),
@@ -315,9 +310,7 @@ class HeroAmountStage extends StatelessWidget {
         AppSpacing.md + 2,
         AppSpacing.md,
       ),
-      borderColor: errorText != null
-          ? scheme.error
-          : (isGlass ? accent.withValues(alpha: 0.35) : null),
+      borderColor: errorText != null ? scheme.error : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

@@ -5,13 +5,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:smart_khata/app/router/app_routes.dart';
+import 'package:smart_khata/core/date_time/business_date.dart';
+import 'package:smart_khata/core/date_time/shop_time_zone.dart';
 import 'package:smart_khata/core/domain/balance_kind.dart';
 import 'package:smart_khata/core/domain/contact_text.dart';
 import 'package:smart_khata/core/domain/ledger_enums.dart';
 import 'package:smart_khata/core/errors/load_state.dart';
 import 'package:smart_khata/core/money/money.dart';
 import 'package:smart_khata/core/money/money_formatter.dart';
+import 'package:smart_khata/core/platform/share_service.dart';
 import 'package:smart_khata/core/theme/app_colors.dart';
 import 'package:smart_khata/core/theme/app_haptics.dart';
 import 'package:smart_khata/core/theme/app_icons.dart';
@@ -24,6 +28,7 @@ import 'package:smart_khata/core/widgets/khata_book_card.dart';
 import 'package:smart_khata/core/widgets/l10n_extensions.dart';
 import 'package:smart_khata/core/widgets/liquid_glass.dart';
 import 'package:smart_khata/core/widgets/money_text.dart';
+import 'package:smart_khata/core/widgets/motion.dart';
 import 'package:smart_khata/core/widgets/state_views.dart';
 import 'package:smart_khata/core/widgets/tactile_scale.dart';
 import 'package:smart_khata/features/ledger/domain/entry_type.dart';
@@ -34,6 +39,9 @@ import 'package:smart_khata/features/parties/domain/party.dart';
 import 'package:smart_khata/features/parties/domain/party_use_cases.dart';
 import 'package:smart_khata/features/parties/presentation/bloc/party_detail_cubit.dart';
 import 'package:smart_khata/features/parties/presentation/widgets/opening_balance_sheet.dart';
+import 'package:smart_khata/features/parties/presentation/widgets/statement_share_sheet.dart';
+import 'package:smart_khata/features/shop/domain/shop_repository.dart';
+import 'package:smart_khata/features/shop/presentation/widgets/shop_upi_qr_sheet.dart';
 
 /// WF-022: one party's detail ledger. Dual-role parties toggle cleanly between
 /// separate Customer and Supplier accounts without ever netting them.
@@ -42,12 +50,14 @@ class PartyDetailPage extends StatelessWidget {
     required this.postOpeningBalance,
     required this.newOperationId,
     required this.ledger,
+    this.shops,
     super.key,
   });
 
   final PostOpeningBalance postOpeningBalance;
   final String Function() newOperationId;
   final LedgerRepository ledger;
+  final ShopRepository? shops;
 
   @override
   Widget build(BuildContext context) {
@@ -93,6 +103,7 @@ class PartyDetailPage extends StatelessWidget {
               postOpeningBalance: postOpeningBalance,
               newOperationId: newOperationId,
               ledger: ledger,
+              shops: shops,
             );
         }
       },
@@ -110,6 +121,7 @@ class _Loaded extends StatelessWidget {
     required this.postOpeningBalance,
     required this.newOperationId,
     required this.ledger,
+    this.shops,
   });
 
   final PartyDetails party;
@@ -118,6 +130,7 @@ class _Loaded extends StatelessWidget {
   final PostOpeningBalance postOpeningBalance;
   final String Function() newOperationId;
   final LedgerRepository ledger;
+  final ShopRepository? shops;
 
   void _openEntry(BuildContext context, EntryType type) {
     if (party.isArchived) {
@@ -137,14 +150,111 @@ class _Loaded extends StatelessWidget {
   ) async {
     final l10n = context.l10n;
     AppHaptics.confirm();
+    final shop = (await shops?.getShop())?.valueOrNull;
+    final shopName = shop?.name ?? l10n.appTitle;
     final text = l10n.reminderTemplate(
       party.name,
-      l10n.appTitle,
+      shopName,
       MoneyFormatter.format(account.balance.abs()),
     );
     await Clipboard.setData(ClipboardData(text: text));
+    final outcome = await PlatformShareService.shareText(
+      text: text,
+      phone: party.phone,
+      preferWhatsApp: true,
+    );
     if (!context.mounted) return;
-    showSavedMessage(context, l10n.reminderCopied);
+    if (outcome == ShareOutcome.whatsappOpened) {
+      showSavedMessage(context, l10n.shareOpeningWhatsApp);
+    } else if (outcome == ShareOutcome.chooserOpened) {
+      showSavedMessage(context, l10n.shareSheetOpened);
+    } else {
+      showSavedMessage(context, l10n.reminderCopied);
+    }
+  }
+
+  /// Opens the branded visual Mini-Statement PNG & WhatsApp share sheet for
+  /// this single party account (strictly one role, never netted).
+  Future<void> _openPayQr(
+    BuildContext context,
+    PartyAccountSummary account,
+  ) async {
+    AppHaptics.selection();
+    var shopName = context.l10n.appTitle;
+    String? shopPhone;
+    if (shops != null) {
+      final shopRes = await shops!.getShop();
+      final shop = shopRes.valueOrNull;
+      if (shop != null) {
+        shopName = shop.profile.name;
+        shopPhone = shop.profile.phone;
+      }
+    }
+    if (!context.mounted) return;
+    await showShopUpiQrSheet(
+      context,
+      shopName: shopName,
+      shopPhone: shopPhone,
+      partyId: party.id,
+      partyName: party.name,
+      partyPhone: party.phone,
+      initialAmount: account.balance,
+    );
+  }
+
+  Future<void> _shareStatement(
+    BuildContext context,
+    PartyAccountSummary account,
+  ) async {
+    final l10n = context.l10n;
+    final tag = Localizations.localeOf(context).toLanguageTag();
+    final kind = BalanceKind.of(account.role, account.balance);
+    final shop = (await shops?.getShop())?.valueOrNull;
+    final shopName = shop?.name ?? l10n.appTitle;
+    final result = await ledger.watchLedger(account.accountId, 6).first;
+    final lines = result.valueOrNull ?? const <LedgerLine>[];
+
+    final buf = StringBuffer()
+      ..writeln('$shopName — ${l10n.statementHeader(party.name)}')
+      ..writeln(
+        l10n.statementBalanceLine(
+          MoneyFormatter.format(account.balance.abs()),
+          l10n.balanceLabel(kind),
+        ),
+      );
+    if (lines.isNotEmpty) {
+      buf
+        ..writeln()
+        ..writeln(l10n.statementRecentHeading);
+      final fmt = DateFormat.MMMd(tag);
+      final zone = ShopTimeZone.resolve(null);
+      for (final line in lines) {
+        final date = BusinessDate.fromInstant(line.effectiveAt, zone);
+        final dateText = fmt.format(
+          DateTime.utc(date.year, date.month, date.day),
+        );
+        final sign = line.signedAmount.isNegative ? '−' : '+';
+        final amt = MoneyFormatter.format(line.signedAmount.abs());
+        final typeLabel = l10n.transactionLabel(line.type);
+        final note = line.description?.trim();
+        final detail = note == null || note.isEmpty
+            ? typeLabel
+            : '$typeLabel ($note)';
+        buf.writeln('• $dateText: $detail  $sign$amt');
+      }
+    }
+
+    AppHaptics.light();
+    if (!context.mounted) return;
+    await showStatementShareSheet(
+      context,
+      shopName: shopName,
+      shopPhone: shop?.profile.phone,
+      party: party,
+      account: account,
+      lines: lines,
+      plainTextStatement: buf.toString().trimRight(),
+    );
   }
 
   Future<void> _onMenu(BuildContext context, _MenuAction action) async {
@@ -213,6 +323,14 @@ class _Loaded extends StatelessWidget {
       appBar: AppBar(
         title: Text(party.name),
         actions: [
+          IconButton(
+            tooltip: l10n.actionEdit,
+            icon: const Icon(AppIcons.edit, size: AppSizes.iconSm + 2),
+            onPressed: () {
+              AppHaptics.selection();
+              unawaited(context.push(AppRoutes.partyEdit(party.id)));
+            },
+          ),
           PopupMenuButton<_MenuAction>(
             tooltip: l10n.tooltipMoreActions,
             enabled: !isUpdating,
@@ -274,40 +392,110 @@ class _Loaded extends StatelessWidget {
             children: [
               Wrap(
                 spacing: AppSpacing.sm,
-                runSpacing: AppSpacing.xs,
+                runSpacing: AppSpacing.xs + 2,
                 children: [
-                  if (isCustomer && account.balance.isPositive)
-                    ActionChip(
-                      avatar: Icon(
-                        AppIcons.remind,
-                        size: AppSizes.iconXs,
-                        color: semantic.receivable,
+                  if (isCustomer && account.balance.isPositive) ...[
+                    GlassPill(
+                      onTap: () => unawaited(_openPayQr(context, account)),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            AppIcons.upi,
+                            size: AppSizes.iconXs + 1,
+                            color: scheme.primary,
+                          ),
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: Text(
+                              l10n.upiQrPayPill,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                      label: Text(l10n.actionCopyReminder),
-                      onPressed: () =>
-                          unawaited(_copyReminder(context, account)),
                     ),
-                  if (canAddOpening)
-                    ActionChip(
-                      avatar: Icon(
-                        AppIcons.openingBalance,
-                        size: AppSizes.iconXs,
-                        color: semantic.advance,
+                    GlassPill(
+                      onTap: () => unawaited(_copyReminder(context, account)),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            AppIcons.remind,
+                            size: AppSizes.iconXs + 1,
+                            color: semantic.receivable,
+                          ),
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: Text(
+                              l10n.actionCopyReminder,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                      label: Text(l10n.openingBalanceTitle),
-                      onPressed: () => unawaited(_addOpening(context, account)),
                     ),
-                  ActionChip(
-                    avatar: Icon(
-                      AppIcons.edit,
-                      size: AppSizes.iconXs,
-                      color: scheme.onSurfaceVariant,
+                  ],
+                  if (party.phone case final phone?
+                      when phone.trim().isNotEmpty)
+                    GlassPill(
+                      onTap: () {
+                        AppHaptics.light();
+                        unawaited(PlatformShareService.dialPhone(phone));
+                      },
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            AppIcons.phone,
+                            size: AppSizes.iconXs + 1,
+                            color: scheme.primary,
+                          ),
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: Text(
+                              l10n.actionCall,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                    label: Text(l10n.actionEdit),
-                    onPressed: () {
-                      AppHaptics.selection();
-                      unawaited(context.push(AppRoutes.partyEdit(party.id)));
-                    },
+                  GlassPill(
+                    onTap: () => unawaited(_shareStatement(context, account)),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          AppIcons.receipt,
+                          size: AppSizes.iconXs + 1,
+                          color: scheme.primary,
+                        ),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            l10n.actionShareStatement,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ),
@@ -439,7 +627,7 @@ class _ProfileHeader extends StatelessWidget {
 
     return KhataBookCard(
       gradient: isCustomer ? AppGradients.customers : AppGradients.suppliers,
-      spineColor: isCustomer ? AppColors.brandCrimson : AppColors.brandIndigo,
+      spineColor: isCustomer ? AppColors.brandSapphire : AppColors.brandIndigo,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -591,7 +779,7 @@ class _RoleToggle extends StatelessWidget {
     final theme = Theme.of(context);
     final isCustomer = selected == PartyRole.customer;
     final activeTextColor = isCustomer
-        ? AppColors.brandForest
+        ? AppColors.brandSapphire
         : AppColors.brandIndigo;
 
     return DecoratedBox(
@@ -700,14 +888,11 @@ class _CreditLimitCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppSpacing.sm),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(AppRadius.pill),
-            child: LinearProgressIndicator(
-              value: ratio,
-              minHeight: 6,
-              backgroundColor: scheme.surfaceContainerHigh,
-              color: barColor,
-            ),
+          AnimatedMetricBar(
+            ratio: ratio,
+            height: 6.5,
+            color: barColor,
+            trackColor: scheme.surfaceContainerHigh,
           ),
           if (over.isPositive) ...[
             const SizedBox(height: AppSpacing.xs),
@@ -967,7 +1152,11 @@ class _DualEntryBar extends StatelessWidget {
     if (isGlass) {
       return ClipRect(
         child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+          filter: ImageFilter.blur(
+            sigmaX: 16,
+            sigmaY: 16,
+            tileMode: TileMode.clamp,
+          ),
           child: DecoratedBox(
             decoration: BoxDecoration(
               gradient: LinearGradient(

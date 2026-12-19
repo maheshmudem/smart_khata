@@ -23,6 +23,8 @@ abstract final class AppRoutes {
   static const String expenseNew = '/expense/new';
   static const String cashBook = '/cash-book';
   static const String dailyClose = '/daily-close';
+  static const String backupVault = '/vault';
+  static const String auditTrail = '/audit-trail';
 
   /// Debug builds only.
   static const String gallery = '/gallery';
@@ -31,6 +33,10 @@ abstract final class AppRoutes {
 
   /// The Parties tab opened on [role].
   static String partiesFor(PartyRole role) => '$parties?role=${role.code}';
+
+  /// The Reports tab opened directly on a sub-tab (`overview`, `outstanding`,
+  /// `aging`, or `expenses`).
+  static String reportsFor(String tab) => '$reports?tab=$tab';
 
   /// The add-party form, with [role] already ticked.
   static String partyNewFor(PartyRole role) => '$partyNew?role=${role.code}';
@@ -43,12 +49,65 @@ abstract final class AppRoutes {
   static const String pickParam = 'pick';
 
   /// Give credit / receive payment / purchase / pay supplier (WF-030..033),
-  /// optionally already for a party.
+  /// optionally pre-filled with a party, integer-paise amount, and note.
   static const String entryPattern = '/entry/:type';
 
-  static String entry(EntryType type, {String? partyId}) => partyId == null
-      ? '/entry/${type.code}'
-      : '/entry/${type.code}?party=$partyId';
+  static String entry(
+    EntryType type, {
+    String? partyId,
+    int? amountPaise,
+    String? note,
+    PaymentMethod? method,
+  }) {
+    final params = <String, String>{
+      if (partyId != null && partyId.isNotEmpty) 'party': partyId,
+      if (amountPaise != null && amountPaise > 0) 'amount': '$amountPaise',
+      if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
+      if (method != null) 'method': method.code,
+    };
+    return Uri(
+      path: '/entry/${type.code}',
+      queryParameters: params.isEmpty ? null : params,
+    ).toString();
+  }
+
+  /// Parses an optional `method` query parameter (`cash`, `upi`, `bank_transfer`).
+  static PaymentMethod? methodFrom(Map<String, String> query) {
+    final code = query['method'];
+    if (code == null || code.isEmpty) return null;
+    for (final m in PaymentMethod.values) {
+      if (m.code == code) return m;
+    }
+    return null;
+  }
+
+  /// Opens the shop expense form, optionally pre-filled from the calculator.
+  static String expenseNewWith({int? amountPaise, String? note}) {
+    final params = <String, String>{
+      if (amountPaise != null && amountPaise > 0) 'amount': '$amountPaise',
+      if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
+    };
+    return Uri(
+      path: expenseNew,
+      queryParameters: params.isEmpty ? null : params,
+    ).toString();
+  }
+
+  /// Parses an optional positive integer-paise `amount` query parameter.
+  static int? amountPaiseFrom(Map<String, String> query) {
+    final raw = query['amount'];
+    if (raw == null || raw.isEmpty) return null;
+    final parsed = int.tryParse(raw);
+    if (parsed == null || parsed <= 0) return null;
+    return parsed;
+  }
+
+  /// Parses an optional `note` query parameter (trimmed, capped at 200 chars).
+  static String? noteFrom(Map<String, String> query) {
+    final raw = query['note']?.trim();
+    if (raw == null || raw.isEmpty) return null;
+    return raw.length > 200 ? raw.substring(0, 200) : raw;
+  }
 
   static String partyDetail(String partyId) => '/party/$partyId';
 

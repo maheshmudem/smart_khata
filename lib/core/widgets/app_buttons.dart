@@ -165,7 +165,11 @@ class _FormActionBarState extends State<FormActionBar> {
     if (isGlass) {
       return ClipRect(
         child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+          filter: ImageFilter.blur(
+            sigmaX: 16,
+            sigmaY: 16,
+            tileMode: TileMode.clamp,
+          ),
           child: DecoratedBox(
             decoration: BoxDecoration(
               gradient: LinearGradient(

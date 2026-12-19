@@ -141,6 +141,38 @@ final class ExpenseCategorySummary extends Equatable {
   List<Object?> get props => [categoryName, total, entryCount];
 }
 
+/// Period money-movement split across Cash vs Online (UPI & Bank transfer).
+///
+/// Pure integer paise derived read-only from `money_movements`.
+final class PaymentChannelSummary extends Equatable {
+  const PaymentChannelSummary({
+    this.cashIn = Money.zero,
+    this.upiIn = Money.zero,
+    this.bankIn = Money.zero,
+    this.cashOut = Money.zero,
+    this.upiOut = Money.zero,
+    this.bankOut = Money.zero,
+  });
+
+  static const PaymentChannelSummary empty = PaymentChannelSummary();
+
+  final Money cashIn;
+  final Money upiIn;
+  final Money bankIn;
+  final Money cashOut;
+  final Money upiOut;
+  final Money bankOut;
+
+  Money get totalIn => cashIn + upiIn + bankIn;
+  Money get totalOut => cashOut + upiOut + bankOut;
+  Money get onlineIn => upiIn + bankIn;
+  Money get onlineOut => upiOut + bankOut;
+  bool get hasActivity => totalIn.isPositive || totalOut.isPositive;
+
+  @override
+  List<Object?> get props => [cashIn, upiIn, bankIn, cashOut, upiOut, bankOut];
+}
+
 /// Full offline analytical snapshot rendered by the Reports tab (SK-0803..0806).
 ///
 /// Never computes or displays "Profit" (Rule 13).
@@ -160,6 +192,7 @@ final class ReportsSnapshot extends Equatable {
     required this.customerAging,
     required this.supplierAging,
     required this.expenseCategories,
+    this.paymentChannels = PaymentChannelSummary.empty,
   });
 
   final BusinessDate today;
@@ -176,6 +209,7 @@ final class ReportsSnapshot extends Equatable {
   final List<AgingBucketSummary> customerAging;
   final List<AgingBucketSummary> supplierAging;
   final List<ExpenseCategorySummary> expenseCategories;
+  final PaymentChannelSummary paymentChannels;
 
   Money get totalCustomerDue =>
       Money.sum(customerDues.map((e) => e.balance.abs()));
@@ -202,6 +236,7 @@ final class ReportsSnapshot extends Equatable {
     customerAging,
     supplierAging,
     expenseCategories,
+    paymentChannels,
   ];
 }
 

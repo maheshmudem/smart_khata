@@ -40,12 +40,18 @@ class InMemorySettingsRepository implements SettingsRepository {
     this.onboardingComplete = false,
     this.themeModeCode,
     this.uiStyleCode,
+    this.bgThemeCode,
+    this.billTemplateCode,
+    this.shopUpiId,
   });
 
   String? localeCode;
   bool onboardingComplete;
   String? themeModeCode;
   String? uiStyleCode;
+  String? bgThemeCode;
+  String? billTemplateCode;
+  String? shopUpiId;
   bool failWrites = false;
 
   @override
@@ -85,6 +91,37 @@ class InMemorySettingsRepository implements SettingsRepository {
   Future<Result<void>> saveUiStyleCode(String styleCode) async {
     if (failWrites) return const Err(DatabaseFailure());
     uiStyleCode = styleCode;
+    return const Ok(null);
+  }
+
+  @override
+  Future<Result<String?>> readBgThemeCode() async => Ok(bgThemeCode);
+
+  @override
+  Future<Result<void>> saveBgThemeCode(String bgThemeCode) async {
+    if (failWrites) return const Err(DatabaseFailure());
+    this.bgThemeCode = bgThemeCode;
+    return const Ok(null);
+  }
+
+  @override
+  Future<Result<String?>> readBillTemplateCode() async => Ok(billTemplateCode);
+
+  @override
+  Future<Result<void>> saveBillTemplateCode(String templateCode) async {
+    if (failWrites) return const Err(DatabaseFailure());
+    billTemplateCode = templateCode;
+    return const Ok(null);
+  }
+
+  @override
+  Future<Result<String?>> readShopUpiId() async => Ok(shopUpiId);
+
+  @override
+  Future<Result<void>> saveShopUpiId(String? upiId) async {
+    if (failWrites) return const Err(DatabaseFailure());
+    final clean = (upiId ?? '').trim().toLowerCase();
+    shopUpiId = clean.isEmpty ? null : clean;
     return const Ok(null);
   }
 }

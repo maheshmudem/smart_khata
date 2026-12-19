@@ -117,6 +117,9 @@ abstract final class AppIcons {
   static const IconData receipt = LucideIcons.receiptText;
   static const IconData remind = LucideIcons.messageSquareShare;
   static const IconData backspace = LucideIcons.delete;
+  static const IconData download = LucideIcons.download;
+  static const IconData upload = LucideIcons.upload;
+  static const IconData spreadsheet = LucideIcons.fileSpreadsheet;
 
   /// Canonical icon for a [BalanceKind].
   static IconData forBalance(BalanceKind kind) => switch (kind) {

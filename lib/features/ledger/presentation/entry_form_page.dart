@@ -32,6 +32,7 @@ import 'package:smart_khata/core/widgets/state_views.dart';
 import 'package:smart_khata/features/ledger/domain/entry_type.dart';
 import 'package:smart_khata/features/ledger/domain/ledger.dart';
 import 'package:smart_khata/features/ledger/presentation/entry_form_bloc.dart';
+import 'package:smart_khata/features/ledger/presentation/widgets/bill_share_sheet.dart';
 import 'package:smart_khata/l10n/generated/app_localizations.dart';
 
 /// The title for each entry type.
@@ -45,7 +46,11 @@ String entryTitle(AppLocalizations l10n, EntryType type) => switch (type) {
 /// WF-030 to WF-033: give credit, receive payment, add purchase, pay
 /// supplier. Success is shown only after the commit returns.
 class EntryFormPage extends StatelessWidget {
-  const EntryFormPage({super.key});
+  const EntryFormPage({this.ledger, super.key});
+
+  /// Optional ledger repository used to display the Instant Post-Save Proof
+  /// Bill Sheet right after committing an entry.
+  final LedgerRepository? ledger;
 
   @override
   Widget build(BuildContext context) {
@@ -54,20 +59,7 @@ class EntryFormPage extends StatelessWidget {
       listenWhen: (a, b) => a.status != b.status,
       listener: (context, state) {
         if (state.status != SubmitStatus.success) return;
-        final after = state.balanceAfter;
-        if (after != null) {
-          final kind = BalanceKind.of(state.type.role, after);
-          showSavedMessage(
-            context,
-            l10n.entrySaved(
-              l10n.amountSemantics(
-                l10n.balanceLabel(kind),
-                MoneyFormatter.format(after.abs()),
-              ),
-            ),
-          );
-        }
-        context.pop();
+        unawaited(_handleSaved(context, state));
       },
       builder: (context, state) => DiscardChangesGuard(
         isDirty: state.isDirty && state.status != SubmitStatus.success,
@@ -84,6 +76,35 @@ class EntryFormPage extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  Future<void> _handleSaved(BuildContext context, EntryFormState state) async {
+    final l10n = context.l10n;
+    final repo = ledger;
+    final txId = state.postedTransactionId;
+    if (repo != null && txId != null && txId.isNotEmpty) {
+      await showPostSaveBillSheet(
+        context,
+        transactionId: txId,
+        ledger: repo,
+      );
+      if (!context.mounted) return;
+    } else {
+      final after = state.balanceAfter;
+      if (after != null) {
+        final kind = BalanceKind.of(state.type.role, after);
+        showSavedMessage(
+          context,
+          l10n.entrySaved(
+            l10n.amountSemantics(
+              l10n.balanceLabel(kind),
+              MoneyFormatter.format(after.abs()),
+            ),
+          ),
+        );
+      }
+    }
+    if (context.mounted) context.pop();
   }
 }
 
@@ -187,6 +208,50 @@ class _AmountAndDetailsCardState extends State<_AmountAndDetailsCard> {
     }
   }
 
+  void _applyQuickNote(String tag) {
+    AppHaptics.selection();
+    final current = _noteController.text.trim();
+    final next = current.isEmpty
+        ? tag
+        : current.toLowerCase().contains(tag.toLowerCase())
+        ? current
+        : '$current, $tag';
+    final capped = next.length > 200 ? next.substring(0, 200) : next;
+    _noteController.value = TextEditingValue(
+      text: capped,
+      selection: TextSelection.collapsed(offset: capped.length),
+    );
+    context.read<EntryFormBloc>().add(EntryNoteChanged(capped));
+  }
+
+  List<String> _noteSuggestions(AppLocalizations l10n, EntryType type) =>
+      switch (type) {
+        EntryType.customerCredit => [
+          l10n.quickNoteGroceries,
+          l10n.quickNoteRiceDal,
+          l10n.quickNoteOilSpices,
+          l10n.quickNoteMonthlyRation,
+        ],
+        EntryType.customerPayment => [
+          l10n.quickNoteCounterCash,
+          l10n.quickNoteUpiPayment,
+          l10n.quickNotePartPayment,
+          l10n.quickNoteFullSettlement,
+        ],
+        EntryType.supplierPurchase => [
+          l10n.quickNoteWholesaleStock,
+          l10n.quickNoteRiceDal,
+          l10n.quickNoteOilSpices,
+          l10n.quickNoteBeverages,
+        ],
+        EntryType.supplierPayment => [
+          l10n.quickNoteBankTransfer,
+          l10n.quickNoteUpiPayment,
+          l10n.quickNoteCounterCash,
+          l10n.quickNotePartPayment,
+        ],
+      };
+
   @override
   Widget build(BuildContext context) {
     final state = widget.state;
@@ -248,6 +313,45 @@ class _AmountAndDetailsCardState extends State<_AmountAndDetailsCard> {
                 textCapitalization: TextCapitalization.sentences,
                 maxLength: 200,
                 onChanged: (v) => bloc.add(EntryNoteChanged(v)),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              AppTextField(
+                label: l10n.billRefLabel,
+                helperText: state.type.isPayment
+                    ? l10n.billRefHintPayment
+                    : l10n.billRefHintCharge,
+                leadingIcon: AppIcons.receipt,
+                leadingTint: accent,
+                initialValue: state.referenceNumber,
+                textCapitalization: TextCapitalization.characters,
+                maxLength: 64,
+                onChanged: (v) => bloc.add(EntryReferenceChanged(v)),
+              ),
+              const SizedBox(height: AppSpacing.xs + 2),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    for (final (i, tag) in _noteSuggestions(
+                      l10n,
+                      state.type,
+                    ).indexed) ...[
+                      if (i > 0) const SizedBox(width: AppSpacing.xs + 2),
+                      GlassPill(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
+                        onTap: () => _applyQuickNote(tag),
+                        child: Text(
+                          tag,
+                          style: Theme.of(context).textTheme.labelSmall
+                              ?.copyWith(fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
               ),
             ],
           ),

@@ -235,7 +235,38 @@ void main() {
           ..decrement(500)
           ..clearCounts();
         expect(cubit.state.countedCash, Money.zero);
+
+        cubit.fillExpected();
+        expect(cubit.state.countedCash, Money.fromPaise(150000));
+        expect(cubit.state.denominations.countOf(500), 3);
+
+        cubit.adjustBy(100, 5);
+        expect(cubit.state.denominations.countOf(100), 5);
+        cubit.adjustBy(100, -10);
+        expect(cubit.state.denominations.countOf(100), 0);
       },
     );
+
+    test('DenominationBreakdown.forAmount decomposes Indian notes cleanly', () {
+      final threeSix = DenominationBreakdown.forAmount(Money.fromPaise(360000));
+      expect(threeSix.countOf(500), 7);
+      expect(threeSix.countOf(100), 1);
+      expect(threeSix.total, Money.fromPaise(360000));
+
+      final everyNote = DenominationBreakdown.forAmount(Money.fromPaise(88800));
+      for (final d in indianDenominationsRupees) {
+        expect(everyNote.countOf(d), 1, reason: 'Expected 1x ₹$d in ₹888');
+      }
+      expect(everyNote.total, Money.fromPaise(88800));
+
+      expect(
+        DenominationBreakdown.forAmount(Money.zero),
+        DenominationBreakdown.empty,
+      );
+      expect(
+        DenominationBreakdown.forAmount(Money.fromPaise(-50000)),
+        DenominationBreakdown.empty,
+      );
+    });
   });
 }

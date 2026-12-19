@@ -60,6 +60,7 @@ final class OpeningBalancePosting extends Equatable {
     required this.accountId,
     required this.signedAmount,
     required this.operationId,
+    this.effectiveAt,
   });
 
   final String accountId;
@@ -69,8 +70,16 @@ final class OpeningBalancePosting extends Equatable {
   final Money signedAmount;
   final String operationId;
 
+  /// Optional effective timestamp (defaults to clock now when omitted).
+  final DateTime? effectiveAt;
+
   @override
-  List<Object?> get props => [accountId, signedAmount, operationId];
+  List<Object?> get props => [
+    accountId,
+    signedAmount,
+    operationId,
+    effectiveAt,
+  ];
 }
 
 abstract interface class PartyRepository {

@@ -6,6 +6,8 @@ import 'package:smart_khata/core/database/app_database.dart';
 import 'package:smart_khata/core/date_time/clock.dart';
 import 'package:smart_khata/core/ids/id_generator.dart';
 import 'package:smart_khata/core/logging/app_logger.dart';
+import 'package:smart_khata/features/backup/data/drift_backup_vault_repository.dart';
+import 'package:smart_khata/features/backup/domain/backup_vault.dart';
 import 'package:smart_khata/features/cash_book/data/drift_cash_book_repository.dart';
 import 'package:smart_khata/features/cash_book/domain/cash_book.dart';
 import 'package:smart_khata/features/daily_closing/data/drift_daily_closing_repository.dart';
@@ -185,6 +187,19 @@ void configureDependencies({
         logger: getIt<AppLogger>(),
       ),
     )
+    // Offline Backup Vault, CSV Export, Audit Trail & Transaction Search
+    ..registerLazySingleton<BackupVaultRepository>(
+      () => DriftBackupVaultRepository(
+        database: getIt<AppDatabase>(),
+        vault: getIt<AppDatabase>().vaultDao,
+        shops: getIt<AppDatabase>().shopDao,
+        databaseDirectory: databaseDirectory ?? getApplicationSupportDirectory,
+        tempDirectory: getTemporaryDirectory,
+        clock: getIt<Clock>(),
+        ids: getIt<IdGenerator>(),
+        logger: getIt<AppLogger>(),
+      ),
+    )
     // Sample / demo data seeder (offline-only, writes via real repositories)
     ..registerFactory<SeedSampleShopData>(
       () => SeedSampleShopData(
@@ -195,6 +210,7 @@ void configureDependencies({
         saveDailyClosing: getIt<SaveDailyClosing>(),
         clock: getIt<Clock>(),
         ids: getIt<IdGenerator>(),
+        settings: getIt<SettingsRepository>(),
       ),
     );
 }

@@ -75,6 +75,11 @@ final class DriftReportsRepository implements ReportsRepository {
             fromDate: fromDate,
             toDate: toDate,
           );
+          final channelRows = await _reports.paymentChannelTotals(
+            shopId: shop.id,
+            fromDate: fromDate,
+            toDate: toDate,
+          );
 
           final customerDues = <OutstandingPartyItem>[];
           final customerAdvances = <OutstandingPartyItem>[];
@@ -119,6 +124,38 @@ final class DriftReportsRepository implements ReportsRepository {
           Money totalOf(TransactionType type) =>
               Money.fromPaise(totals[type] ?? 0);
 
+          var cashIn = 0;
+          var upiIn = 0;
+          var bankIn = 0;
+          var cashOut = 0;
+          var upiOut = 0;
+          var bankOut = 0;
+          for (final row in channelRows) {
+            final isIn = row.direction == MovementDirection.inflow;
+            switch (row.method) {
+              case PaymentMethod.cash:
+                if (isIn) {
+                  cashIn += row.totalPaise;
+                } else {
+                  cashOut += row.totalPaise;
+                }
+              case PaymentMethod.upi:
+                if (isIn) {
+                  upiIn += row.totalPaise;
+                } else {
+                  upiOut += row.totalPaise;
+                }
+              case PaymentMethod.bankTransfer ||
+                  PaymentMethod.cheque ||
+                  PaymentMethod.other:
+                if (isIn) {
+                  bankIn += row.totalPaise;
+                } else {
+                  bankOut += row.totalPaise;
+                }
+            }
+          }
+
           return ReportsSnapshot(
             today: today,
             period: period,
@@ -147,6 +184,14 @@ final class DriftReportsRepository implements ReportsRepository {
                   entryCount: row.entryCount,
                 ),
             ],
+            paymentChannels: PaymentChannelSummary(
+              cashIn: Money.fromPaise(cashIn),
+              upiIn: Money.fromPaise(upiIn),
+              bankIn: Money.fromPaise(bankIn),
+              cashOut: Money.fromPaise(cashOut),
+              upiOut: Money.fromPaise(upiOut),
+              bankOut: Money.fromPaise(bankOut),
+            ),
           );
         }),
         logger: _logger,

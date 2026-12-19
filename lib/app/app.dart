@@ -5,8 +5,13 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:smart_khata/app/localization/locale_cubit.dart';
 import 'package:smart_khata/app/router/app_router.dart';
+import 'package:smart_khata/app/theme/bg_theme_cubit.dart';
+import 'package:smart_khata/app/theme/bill_style_cubit.dart';
+import 'package:smart_khata/app/theme/shop_upi_cubit.dart';
 import 'package:smart_khata/app/theme/theme_cubit.dart';
 import 'package:smart_khata/app/theme/ui_style_cubit.dart';
+import 'package:smart_khata/core/theme/app_bg_theme.dart';
+import 'package:smart_khata/core/theme/app_bill_template.dart';
 import 'package:smart_khata/core/theme/app_theme.dart';
 import 'package:smart_khata/core/theme/app_ui_style.dart';
 import 'package:smart_khata/core/widgets/l10n_extensions.dart';
@@ -24,6 +29,9 @@ class SmartKhataApp extends StatefulWidget {
     required this.onAppReset,
     this.initialThemeMode = ThemeMode.system,
     this.initialUiStyle = UiStyle.glass,
+    this.initialBgTheme = AppBgTheme.studio,
+    this.initialBillStyle = BillTemplateStyle.executive,
+    this.initialShopUpiId,
     super.key,
   });
 
@@ -35,6 +43,9 @@ class SmartKhataApp extends StatefulWidget {
   final bool onboardingComplete;
   final ThemeMode initialThemeMode;
   final UiStyle initialUiStyle;
+  final AppBgTheme initialBgTheme;
+  final BillTemplateStyle initialBillStyle;
+  final String? initialShopUpiId;
 
   @override
   State<SmartKhataApp> createState() => _SmartKhataAppState();
@@ -57,6 +68,18 @@ class _SmartKhataAppState extends State<SmartKhataApp> {
     settings: widget.settings,
     initialStyle: widget.initialUiStyle,
   );
+  late final BgThemeCubit _bgThemeCubit = BgThemeCubit(
+    settings: widget.settings,
+    initialTheme: widget.initialBgTheme,
+  );
+  late final BillStyleCubit _billStyleCubit = BillStyleCubit(
+    settings: widget.settings,
+    initialStyle: widget.initialBillStyle,
+  );
+  late final ShopUpiCubit _shopUpiCubit = ShopUpiCubit(
+    settings: widget.settings,
+    initialUpiId: widget.initialShopUpiId,
+  );
   late final GoRouter _router = createAppRouter(
     onboarding: _onboardingCubit,
     onAppReset: widget.onAppReset,
@@ -70,6 +93,9 @@ class _SmartKhataAppState extends State<SmartKhataApp> {
     unawaited(_onboardingCubit.close());
     unawaited(_themeCubit.close());
     unawaited(_uiStyleCubit.close());
+    unawaited(_bgThemeCubit.close());
+    unawaited(_billStyleCubit.close());
+    unawaited(_shopUpiCubit.close());
     super.dispose();
   }
 
@@ -81,27 +107,36 @@ class _SmartKhataAppState extends State<SmartKhataApp> {
         BlocProvider.value(value: _onboardingCubit),
         BlocProvider.value(value: _themeCubit),
         BlocProvider.value(value: _uiStyleCubit),
+        BlocProvider.value(value: _bgThemeCubit),
+        BlocProvider.value(value: _billStyleCubit),
+        BlocProvider.value(value: _shopUpiCubit),
       ],
       child: BlocBuilder<LocaleCubit, Locale>(
         builder: (context, locale) => BlocBuilder<ThemeCubit, ThemeMode>(
           builder: (context, themeMode) => BlocBuilder<UiStyleCubit, UiStyle>(
-            builder: (context, uiStyle) => MaterialApp.router(
-              onGenerateTitle: (context) => context.l10n.appTitle,
-              debugShowCheckedModeBanner: false,
-              theme: AppTheme.forStyle(
-                brightness: Brightness.light,
-                style: uiStyle,
-              ),
-              darkTheme: AppTheme.forStyle(
-                brightness: Brightness.dark,
-                style: uiStyle,
-              ),
-              themeMode: themeMode,
-              locale: locale,
-              supportedLocales: AppLocales.supported,
-              localizationsDelegates: AppLocalizations.localizationsDelegates,
-              routerConfig: _router,
-            ),
+            builder: (context, uiStyle) =>
+                BlocBuilder<BgThemeCubit, AppBgTheme>(
+                  builder: (context, bgTheme) => MaterialApp.router(
+                    onGenerateTitle: (context) => context.l10n.appTitle,
+                    debugShowCheckedModeBanner: false,
+                    theme: AppTheme.forStyle(
+                      brightness: Brightness.light,
+                      style: uiStyle,
+                      bgTheme: bgTheme,
+                    ),
+                    darkTheme: AppTheme.forStyle(
+                      brightness: Brightness.dark,
+                      style: uiStyle,
+                      bgTheme: bgTheme,
+                    ),
+                    themeMode: themeMode,
+                    locale: locale,
+                    supportedLocales: AppLocales.supported,
+                    localizationsDelegates:
+                        AppLocalizations.localizationsDelegates,
+                    routerConfig: _router,
+                  ),
+                ),
           ),
         ),
       ),

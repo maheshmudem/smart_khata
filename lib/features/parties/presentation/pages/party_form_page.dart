@@ -381,7 +381,7 @@ class _RoleSelectorTile extends StatelessWidget {
                 ? tint.withValues(alpha: isLight ? 0.12 : 0.24)
                 : (isGlass
                       ? (isLight
-                            ? Colors.white.withValues(alpha: 0.72)
+                            ? Colors.white.withValues(alpha: 0.36)
                             : Colors.white.withValues(alpha: 0.08))
                       : scheme.surfaceContainerLowest),
             borderRadius: AppRadius.control,

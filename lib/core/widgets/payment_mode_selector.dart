@@ -76,7 +76,7 @@ class _ModeTile extends StatelessWidget {
         ? scheme.primaryContainer.withValues(alpha: isGlass ? 0.85 : 1)
         : (isGlass
               ? (isLight
-                    ? Colors.white.withValues(alpha: 0.72)
+                    ? Colors.white.withValues(alpha: 0.36)
                     : Colors.white.withValues(alpha: 0.08))
               : scheme.surfaceContainerLowest);
     final fg = isSelected ? scheme.onPrimaryContainer : scheme.onSurface;

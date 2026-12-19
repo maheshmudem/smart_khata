@@ -276,8 +276,9 @@ final class DriftPartyRepository implements PartyRepository {
           }
 
           final now = _clock.nowUtc();
+          final effectiveAt = posting.effectiveAt ?? now;
           final businessDate = BusinessDate.fromInstant(
-            now,
+            effectiveAt,
             ShopTimeZone.resolve(shop.timeZone),
           );
           final transactionId = _ids.newId();
@@ -291,7 +292,7 @@ final class DriftPartyRepository implements PartyRepository {
               partyAccountId: Value(posting.accountId),
               transactionType: TransactionType.openingBalance,
               amountPaise: posting.signedAmount.abs().paise,
-              effectiveAt: now,
+              effectiveAt: effectiveAt,
               recordedAt: now,
               businessDate: businessDate.toIso(),
               operationId: posting.operationId,

@@ -91,8 +91,9 @@ final class DriftLedgerRepository implements LedgerRepository {
       }
 
       final now = _clock.nowUtc();
+      final effectiveAt = posting.effectiveAt ?? now;
       final businessDate = BusinessDate.fromInstant(
-        now,
+        effectiveAt,
         ShopTimeZone.resolve(shop.timeZone),
       );
 
@@ -106,10 +107,11 @@ final class DriftLedgerRepository implements LedgerRepository {
           partyAccountId: Value(posting.accountId),
           transactionType: posting.type.transactionType,
           amountPaise: posting.amount.paise,
-          effectiveAt: now,
+          effectiveAt: effectiveAt,
           recordedAt: now,
           businessDate: businessDate.toIso(),
           description: Value(posting.description),
+          referenceNumber: Value(posting.referenceNumber),
           operationId: posting.operationId,
           createdAt: now,
         ),
@@ -148,6 +150,7 @@ final class DriftLedgerRepository implements LedgerRepository {
             paymentMethod: method,
             direction: direction,
             amountPaise: posting.amount.paise,
+            referenceNumber: Value(posting.referenceNumber),
             createdAt: now,
           ),
         );
@@ -165,6 +168,7 @@ final class DriftLedgerRepository implements LedgerRepository {
         ),
       );
       return PostedEntry(
+        transactionId: transactionId,
         balanceAfter: Money.fromPaise(
           await _ledger.balanceOf(posting.accountId),
         ),
@@ -269,11 +273,29 @@ final class DriftLedgerRepository implements LedgerRepository {
 
       String? partyName;
       PartyRole? partyRole;
+      String? partyPhone;
+      Money? balanceBefore;
+      Money? balanceAfter;
       if (tx.partyAccountId case final accountId?) {
         final party = await _ledger.partyForAccount(accountId);
         partyName = party?.partyName;
         partyRole = party?.role;
+        partyPhone = party?.phone;
+        if (entry != null) {
+          final afterPaise = await _ledger.balanceUpToEntry(
+            accountId,
+            effectiveAt: tx.effectiveAt,
+            recordedAt: tx.recordedAt,
+            entryId: entry.id,
+          );
+          balanceAfter = Money.fromPaise(afterPaise);
+          balanceBefore = Money.fromPaise(afterPaise - entry.amountPaise);
+        }
       }
+
+      final expenseInfo = tx.transactionType == TransactionType.expense
+          ? await _ledger.expenseForTransaction(tx.id)
+          : null;
 
       var allocations = TransactionAllocationSummary.empty;
       if (entry != null) {
@@ -297,11 +319,21 @@ final class DriftLedgerRepository implements LedgerRepository {
         reversalOfTransactionId: tx.reversalOfTransactionId,
         partyName: partyName,
         partyRole: partyRole,
+        partyPhone: partyPhone,
         signedLedgerAmount: entry == null
             ? null
             : Money.fromPaise(entry.amountPaise),
+        balanceBefore: balanceBefore,
+        balanceAfter: balanceAfter,
         dueAt: entry?.dueAt,
-        description: tx.description,
+        description: tx.description ?? expenseInfo?.note,
+        referenceNumber: tx.referenceNumber,
+        expenseCategoryName: expenseInfo?.categoryName,
+        expensePayee: expenseInfo?.payee,
+        shopName: shop.name,
+        shopOwner: shop.ownerName,
+        shopPhone: shop.phone,
+        shopLocality: shop.locality ?? shop.address,
         allocations: allocations,
         movements: [
           for (final m in movements)

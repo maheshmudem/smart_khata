@@ -20,7 +20,7 @@ final class DriftDashboardRepository implements DashboardRepository {
     required this._logger,
   });
 
-  static const int recentLimit = 6;
+  static const int recentLimit = 12;
 
   final DashboardDao _dashboard;
   final ShopDao _shops;
@@ -41,13 +41,45 @@ final class DriftDashboardRepository implements DashboardRepository {
     // "Today" is the shop's business date, not the UTC date (PRD 9.5).
     final zone = ShopTimeZone.resolve(shop.timeZone);
     final today = BusinessDate.fromInstant(_clock.nowUtc(), zone);
+    final todayStartMs = today.startUtc(zone).millisecondsSinceEpoch;
+    final supplierAlertCutoffMs = today
+        .addDays(4)
+        .startUtc(zone)
+        .millisecondsSinceEpoch;
+    final weekStart = today.addDays(-6);
+
     final totals = await _dashboard.roleTotals(shop.id);
     final day = await _dashboard.dayTotals(shop.id, today.toIso());
     final recent = await _dashboard.recentActivity(shop.id, recentLimit);
     final money = await _dashboard.moneyAccountBalances(shop.id);
     final overdue = await _dashboard.overdueCustomerCharges(
       shop.id,
-      today.startUtc(zone).millisecondsSinceEpoch,
+      todayStartMs,
+    );
+    final supplierOverdue = await _dashboard.overdueSupplierCharges(
+      shop.id,
+      todayStartMs,
+    );
+    final customerAlerts = await _dashboard.duePartyAlerts(
+      shop.id,
+      role: PartyRole.customer,
+      cutoffUtcMs: todayStartMs,
+    );
+    final supplierAlerts = await _dashboard.duePartyAlerts(
+      shop.id,
+      role: PartyRole.supplier,
+      cutoffUtcMs: supplierAlertCutoffMs,
+      limit: 3,
+    );
+    final limitAlerts = await _dashboard.nearCreditLimitCustomers(shop.id);
+    final rangeRows = await _dashboard.dailyTotalsRange(
+      shop.id,
+      weekStart.toIso(),
+      today.toIso(),
+    );
+    final closingRow = await _dashboard.todayLatestClosing(
+      shop.id,
+      today.toIso(),
     );
 
     RoleTotals totalsFor(PartyRole role) {
@@ -71,6 +103,84 @@ final class DriftDashboardRepository implements DashboardRepository {
         (money[MoneyAccountType.bank] ?? 0) +
         (money[MoneyAccountType.upiSettlement] ?? 0);
 
+    // Build 7 consecutive business-day pulse buckets (oldest -> today).
+    final byDate = <String, Map<TransactionType, int>>{};
+    for (final row in rangeRows) {
+      (byDate[row.businessDate] ??= <TransactionType, int>{})[row.type] =
+          row.totalPaise;
+    }
+    final weeklyPulse = <DailyPulsePoint>[
+      for (var i = 0; i < 7; i++)
+        () {
+          final date = weekStart.addDays(i);
+          final map = byDate[date.toIso()];
+          return DailyPulsePoint(
+            date: date,
+            credit: Money.fromPaise(map?[TransactionType.customerCredit] ?? 0),
+            collected: Money.fromPaise(
+              map?[TransactionType.customerPayment] ?? 0,
+            ),
+            expenses: Money.fromPaise(map?[TransactionType.expense] ?? 0),
+            purchases: Money.fromPaise(
+              map?[TransactionType.supplierPurchase] ?? 0,
+            ),
+          );
+        }(),
+    ];
+
+    // Assemble prioritized actionable alerts (customers & suppliers never netted).
+    final alerts = <ActionableAlert>[
+      for (final row in customerAlerts)
+        ActionableAlert(
+          kind: ActionableAlertKind.overdueCustomer,
+          partyId: row.partyId,
+          partyName: row.partyName,
+          role: PartyRole.customer,
+          amount: Money.fromPaise(row.openPaise),
+          daysCount: today.differenceInDays(
+            BusinessDate.fromInstant(row.earliestDueAt, zone),
+          ),
+          billCount: row.billCount,
+          phone: row.phone,
+        ),
+      for (final row in supplierAlerts)
+        ActionableAlert(
+          kind: ActionableAlertKind.overdueSupplier,
+          partyId: row.partyId,
+          partyName: row.partyName,
+          role: PartyRole.supplier,
+          amount: Money.fromPaise(row.openPaise),
+          daysCount: today.differenceInDays(
+            BusinessDate.fromInstant(row.earliestDueAt, zone),
+          ),
+          billCount: row.billCount,
+          phone: row.phone,
+        ),
+      for (final row in limitAlerts)
+        ActionableAlert(
+          kind: ActionableAlertKind.nearCreditLimit,
+          partyId: row.partyId,
+          partyName: row.partyName,
+          role: PartyRole.customer,
+          amount: Money.fromPaise(row.balancePaise),
+          secondaryAmount: Money.fromPaise(row.limitPaise),
+          phone: row.phone,
+        ),
+    ];
+
+    final todayClosing = closingRow == null
+        ? TodayClosingStatus.notClosed
+        : TodayClosingStatus(
+            state: closingRow.variancePaise == 0
+                ? TodayClosingState.tallied
+                : closingRow.variancePaise < 0
+                ? TodayClosingState.short
+                : TodayClosingState.excess,
+            variance: Money.fromPaise(closingRow.variancePaise.abs()),
+            counted: Money.fromPaise(closingRow.countedPaise),
+            revisionNumber: closingRow.revisionNumber,
+          );
+
     return DashboardSummary(
       shopName: shop.name,
       today: today,
@@ -83,15 +193,24 @@ final class DriftDashboardRepository implements DashboardRepository {
       bankBalance: Money.fromPaise(bankPaise),
       overdueCount: overdue.count,
       overdueTotal: Money.fromPaise(overdue.totalPaise),
+      supplierOverdueCount: supplierOverdue.count,
+      supplierOverdueTotal: Money.fromPaise(supplierOverdue.totalPaise),
+      alerts: alerts,
+      weeklyPulse: weeklyPulse,
+      todayClosing: todayClosing,
       recent: [
         for (final row in recent)
           ActivityItem(
+            transactionId: row.transactionId,
             partyId: row.partyId,
             partyName: row.partyName,
             role: row.role,
             type: row.type,
             signedAmount: Money.fromPaise(row.signedPaise),
             effectiveAt: row.effectiveAt,
+            description: row.description,
+            paymentMethod: row.paymentMethod,
+            isExpense: row.isExpense,
           ),
       ],
     );

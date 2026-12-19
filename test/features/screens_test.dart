@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smart_khata/app/localization/locale_cubit.dart';
+import 'package:smart_khata/app/theme/bg_theme_cubit.dart';
+import 'package:smart_khata/app/theme/theme_cubit.dart';
+import 'package:smart_khata/app/theme/ui_style_cubit.dart';
 import 'package:smart_khata/core/domain/ledger_enums.dart';
 import 'package:smart_khata/core/errors/failure.dart';
 import 'package:smart_khata/core/errors/result.dart';
@@ -138,23 +141,29 @@ void main() {
         child: const PartyFormPage(),
       );
     },
-    'more': () => MultiBlocProvider(
-      providers: [
-        BlocProvider(
-          create: (_) => LocaleCubit(
-            settings: InMemorySettingsRepository(),
-            initialLocale: AppLocales.english,
+    'more': () {
+      final settings = InMemorySettingsRepository();
+      return MultiBlocProvider(
+        providers: [
+          BlocProvider(
+            create: (_) => LocaleCubit(
+              settings: settings,
+              initialLocale: AppLocales.english,
+            ),
           ),
-        ),
-        BlocProvider(
-          create: (_) => MoreCubit(
-            shops: FakeShopRepository(shop: shop),
-            reset: FakeDataResetRepository(),
+          BlocProvider(create: (_) => ThemeCubit(settings: settings)),
+          BlocProvider(create: (_) => UiStyleCubit(settings: settings)),
+          BlocProvider(create: (_) => BgThemeCubit(settings: settings)),
+          BlocProvider(
+            create: (_) => MoreCubit(
+              shops: FakeShopRepository(shop: shop),
+              reset: FakeDataResetRepository(),
+            ),
           ),
-        ),
-      ],
-      child: MorePage(onAppReset: () {}),
-    ),
+        ],
+        child: MorePage(onAppReset: () {}),
+      );
+    },
     'expense form': () {
       final repo = FakeExpenseRepository();
       return BlocProvider(

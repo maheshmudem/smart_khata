@@ -520,5 +520,382 @@
   "sampleDataConfirmBody": "This adds example customers, suppliers, bills, shop expenses and a daily cash count so you can explore every screen offline. You can erase all data anytime from Reset app data.",
   "sampleDataConfirmAction": "Load sample data",
   "sampleDataLoadedMessage": "Sample shop data loaded — explore Home, Parties, Cash Book and Reports.",
-  "sampleDataLoading": "Setting up sample shop…"
+  "sampleDataLoading": "Setting up sample shop…",
+  "settingsThemeStudio": "Theme & appearance",
+  "settingsBackground": "Background",
+  "bgThemeStudio": "Studio",
+  "bgThemePlain": "Plain",
+  "bgThemeOcean": "Ocean",
+  "bgThemeEmerald": "Emerald",
+  "bgThemeSunset": "Sunset",
+  "bgThemeIris": "Iris",
+  "bgThemeTitanium": "Titanium",
+  "actionEditProfile": "Edit",
+  "badgeOfflineOnly": "Offline",
+  "shopPreviewLabel": "Shop card preview",
+  "shopPreviewPlaceholder": "Your shop name",
+  "actionCopyStatement": "Copy statement",
+  "statementCopied": "Account statement copied — paste into WhatsApp or SMS.",
+  "statementHeader": "{partyName} — Account statement",
+  "@statementHeader": {
+    "placeholders": {
+      "partyName": {"type": "String"}
+    }
+  },
+  "statementBalanceLine": "Current balance: {amount} ({direction})",
+  "@statementBalanceLine": {
+    "placeholders": {
+      "amount": {"type": "String"},
+      "direction": {"type": "String"}
+    }
+  },
+  "statementRecentHeading": "Recent entries:",
+  "actionCopyShopCard": "Copy card",
+  "shopCardCopied": "Shop card copied — paste into WhatsApp or SMS.",
+  "profileDetailsProgress": "{filled} of {total} details",
+  "@profileDetailsProgress": {
+    "placeholders": {
+      "filled": {"type": "int"},
+      "total": {"type": "int"}
+    }
+  },
+  "profileSectionIdentity": "Shop identity",
+  "spotlightTitle": "Quick search",
+  "spotlightSearchHint": "Search customers or suppliers…",
+  "spotlightTooltip": "Search parties",
+  "spotlightNoMatches": "No matching customer or supplier",
+  "spotlightEmpty": "Add your first customer or supplier to search here.",
+  "quickAddCalculatorHint": "Total up items at the counter",
+  "calculatorCopyTotal": "Copy total",
+  "calculatorCopied": "Bill total copied — paste anywhere.",
+  "dailyCloseMatchExpected": "Match expected",
+  "dailyCloseCopySlip": "Copy cash slip",
+  "dailyCloseSlipCopied": "Day-end cash slip copied — paste into WhatsApp or SMS.",
+  "reportsCopySummary": "Copy report",
+  "reportsSummaryCopied": "Report summary copied — paste into WhatsApp or SMS.",
+  "quickNoteGroceries": "Groceries",
+  "quickNoteRiceDal": "Rice & dal",
+  "quickNoteOilSpices": "Oil & spices",
+  "quickNoteMonthlyRation": "Monthly ration",
+  "quickNoteCounterCash": "Counter cash",
+  "quickNoteUpiPayment": "UPI payment",
+  "quickNotePartPayment": "Part payment",
+  "quickNoteFullSettlement": "Full settlement",
+  "quickNoteWholesaleStock": "Wholesale stock",
+  "quickNoteBeverages": "Beverages & snacks",
+  "quickNoteBankTransfer": "Bank transfer",
+  "homeReceiptAction": "Receipt",
+  "homeTodayCollectedPct": "{percent}% collected today",
+  "@homeTodayCollectedPct": {
+    "placeholders": {
+      "percent": {"type": "int"}
+    }
+  },
+  "homeDrawerTallied": "Tallied",
+  "homeDrawerShort": "Short {amount}",
+  "@homeDrawerShort": {
+    "placeholders": {
+      "amount": {"type": "String"}
+    }
+  },
+  "homeDrawerExcess": "Excess {amount}",
+  "@homeDrawerExcess": {
+    "placeholders": {
+      "amount": {"type": "String"}
+    }
+  },
+  "homeDrawerNotClosed": "Close cash",
+  "homeNeedsAttention": "Needs attention",
+  "homeAttentionCount": "{count} items",
+  "@homeAttentionCount": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "homeAlertOverdueDays": "{days}d overdue",
+  "@homeAlertOverdueDays": {
+    "placeholders": {
+      "days": {"type": "int"}
+    }
+  },
+  "homeAlertDueToday": "Due today",
+  "homeAlertDueInDays": "Due in {days}d",
+  "@homeAlertDueInDays": {
+    "placeholders": {
+      "days": {"type": "int"}
+    }
+  },
+  "homeAlertCreditLimitUsed": "{percent}% of limit",
+  "@homeAlertCreditLimitUsed": {
+    "placeholders": {
+      "percent": {"type": "int"}
+    }
+  },
+  "homeAlertBillsCount": "{count, plural, =1{1 bill} other{{count} bills}}",
+  "@homeAlertBillsCount": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "homeActionRemind": "Remind",
+  "homeActionCollect": "Collect",
+  "homeActionPayNow": "Pay now",
+  "homeActionOpenKhata": "Open Khata",
+  "homePulseTitle": "7-day pulse",
+  "homePulseCreditAndCollected": "Credit & collected",
+  "homePulseExpenses": "Expenses",
+  "homePulseCopyBrief": "Copy brief",
+  "homeDailyBriefCopied": "Daily shop brief copied — paste into WhatsApp or SMS.",
+  "homeFilterAll": "All",
+  "homeFilterCredit": "Credit",
+  "homeFilterPayments": "Payments",
+  "homeFilterPurchases": "Purchases",
+  "homeFilterExpenses": "Expenses",
+  "homeFilterEmpty": "No matching recent entries",
+  "homeHeroPartiesDue": "{count, plural, =0{All clear} =1{1 party due} other{{count} parties due}}",
+  "@homeHeroPartiesDue": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "homeHeroCashLabel": "Cash",
+  "homeHeroBankLabel": "Bank & UPI",
+  "homeBriefHeader": "{shopName} — Daily summary ({date})",
+  "@homeBriefHeader": {
+    "placeholders": {
+      "shopName": {"type": "String"},
+      "date": {"type": "String"}
+    }
+  },
+  "homeBriefTodayLine": "Today: Credit {credit} | Collected {collected} | Expenses {expenses}",
+  "@homeBriefTodayLine": {
+    "placeholders": {
+      "credit": {"type": "String"},
+      "collected": {"type": "String"},
+      "expenses": {"type": "String"}
+    }
+  },
+  "homeBriefBalancesLine": "Customers owe: {customersOwed} | Suppliers due: {suppliersOwed}",
+  "@homeBriefBalancesLine": {
+    "placeholders": {
+      "customersOwed": {"type": "String"},
+      "suppliersOwed": {"type": "String"}
+    }
+  },
+  "homeBriefDrawerLine": "Cash in drawer: {cash} | Bank & UPI: {bank}",
+  "@homeBriefDrawerLine": {
+    "placeholders": {
+      "cash": {"type": "String"},
+      "bank": {"type": "String"}
+    }
+  },
+  "homeBriefOverdueLine": "Overdue customer bills: {count} ({amount})",
+  "@homeBriefOverdueLine": {
+    "placeholders": {
+      "count": {"type": "int"},
+      "amount": {"type": "String"}
+    }
+  },
+  "reportsCollectionRate": "{percent}% collected",
+  "@reportsCollectionRate": {
+    "placeholders": {
+      "percent": {"type": "int"}
+    }
+  },
+  "moreCustomersCount": "{count} customers",
+  "@moreCustomersCount": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "moreSuppliersCount": "{count} suppliers",
+  "@moreSuppliersCount": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "moreActionDailyBrief": "Daily brief",
+  "billStyleTitle": "Bill template",
+  "billStyleThermal": "Thermal",
+  "billStyleExecutive": "Invoice",
+  "billStyleHeritage": "Khata",
+  "billReadyTitle": "Bill ready to share",
+  "billTypeCredit": "Credit bill",
+  "billTypePaymentReceipt": "Payment receipt",
+  "billTypePurchase": "Purchase voucher",
+  "billTypeSupplierPayment": "Supplier payment slip",
+  "billTypeExpense": "Expense voucher",
+  "billTypeOpening": "Opening balance slip",
+  "billTypeReversal": "Reversal voucher",
+  "billVoucherLabel": "Voucher",
+  "billCustomerAccount": "Customer account",
+  "billSupplierAccount": "Supplier account",
+  "billModeCash": "Paid in cash",
+  "billModeUpi": "Paid online · UPI",
+  "billModeBank": "Paid online · Bank",
+  "billModeCredit": "On credit",
+  "billRefLabel": "Ref / UTR",
+  "billRefHintPayment": "UTR / UPI transaction ID (optional)",
+  "billRefHintCharge": "Bill / slip number (optional)",
+  "billPreviousBalance": "Previous balance",
+  "billThisEntry": "This entry",
+  "billClosingBalance": "Closing balance",
+  "billSettledBills": "{count, plural, =1{Settled 1 open bill ({amount})} other{Settled {count} open bills ({amount})}}",
+  "@billSettledBills": {
+    "placeholders": {
+      "count": {"type": "int"},
+      "amount": {"type": "String"}
+    }
+  },
+  "billStampPaidCash": "PAID · CASH",
+  "billStampPaidOnline": "PAID · ONLINE",
+  "billStampCreditDue": "CREDIT BILL",
+  "billStampSettled": "SETTLED",
+  "billStampReversed": "REVERSED",
+  "billItemsHeading": "Details",
+  "billFooterThanks": "Thank you for your business!",
+  "billFooterVerified": "Recorded locally on Smart Khata",
+  "billAuthorizedBy": "Authorized by {owner}",
+  "@billAuthorizedBy": {
+    "placeholders": {
+      "owner": {"type": "String"}
+    }
+  },
+  "actionSendWhatsApp": "Send on WhatsApp",
+  "actionShareBill": "Share",
+  "actionSaveBillImage": "Save",
+  "actionCopyText": "Copy text",
+  "actionDone": "Done",
+  "actionCall": "Call",
+  "actionShareStatement": "Share statement",
+  "statementCardTitle": "Account statement",
+  "shareOpeningWhatsApp": "Opening WhatsApp with your bill…",
+  "shareSheetOpened": "Share options opened.",
+  "billImageSaved": "Bill image saved to Photos (Pictures/SmartKhata).",
+  "billImageSaveFailed": "Could not save bill image right now.",
+  "reportsPaymentSplitTitle": "Cash vs. Online register",
+  "reportsMoneyIn": "Money received",
+  "reportsMoneyOut": "Money paid out",
+  "reportsChannelCash": "Cash",
+  "reportsChannelUpi": "UPI",
+  "reportsChannelBank": "Bank",
+  "reportsShareSummary": "Share report",
+  "shopUpiIdLabel": "Shop UPI ID",
+  "shopUpiIdHelper": "Optional (e.g. yourshop@upi). Adds a scan-to-pay QR on unpaid bills & standee.",
+  "shopUpiIdInvalid": "Enter a valid UPI ID like name@bank.",
+  "shopUpiQrActiveBadge": "UPI QR ready on bills & counter standee",
+  "upiQrTitle": "Shop UPI QR",
+  "upiQrActionPill": "UPI QR",
+  "upiQrPayPill": "Pay QR",
+  "upiQrScanToPay": "Scan to pay via UPI",
+  "upiQrScanToPayAmount": "Scan to pay {amount} via UPI",
+  "@upiQrScanToPayAmount": {
+    "placeholders": {
+      "amount": {"type": "String"}
+    }
+  },
+  "upiQrSetPromptTitle": "Add your shop UPI ID",
+  "upiQrSetPromptBody": "Save your shop UPI ID once to show a counter QR standee and print scan-to-pay codes on unpaid credit bills.",
+  "upiQrSetNow": "Add UPI ID",
+  "upiQrAmountHint": "Custom amount (optional)",
+  "upiQrClearAmount": "Clear",
+  "upiQrCopied": "UPI ID copied.",
+  "upiQrRecordPayment": "Record UPI payment",
+  "upiQrShareCaption": "Pay {shopName} via UPI ({upiId})",
+  "@upiQrShareCaption": {
+    "placeholders": {
+      "shopName": {"type": "String"},
+      "upiId": {"type": "String"}
+    }
+  },
+  "upiQrShareCaptionAmount": "Pay {amount} to {shopName} via UPI ({upiId})",
+  "@upiQrShareCaptionAmount": {
+    "placeholders": {
+      "amount": {"type": "String"},
+      "shopName": {"type": "String"},
+      "upiId": {"type": "String"}
+    }
+  },
+  "upiQrSaved": "UPI QR card saved to Photos (Pictures/SmartKhata).",
+  "vaultTitle": "Backup & export vault",
+  "vaultSubtitle": "Offline backups, verified restore & CSV",
+  "vaultHealthNever": "No backup created yet",
+  "vaultHealthNeverHint": "Create an offline backup file so your ledger stays safe if you change phones.",
+  "vaultHealthBackedUp": "Last backed up {date}",
+  "@vaultHealthBackedUp": {
+    "placeholders": {
+      "date": {"type": "String"}
+    }
+  },
+  "vaultRecordsSummary": "{parties} parties · {entries} entries · {closings} closings",
+  "@vaultRecordsSummary": {
+    "placeholders": {
+      "parties": {"type": "int"},
+      "entries": {"type": "int"},
+      "closings": {"type": "int"}
+    }
+  },
+  "vaultActionBackupNow": "Back up shop now",
+  "vaultActionShareLast": "Share backup file",
+  "vaultActionRestore": "Restore from backup",
+  "vaultActionExportCsv": "Export CSV for accountant",
+  "vaultCsvSubtitle": "Excel & Tally-ready register with UTRs, modes & exact rupees",
+  "vaultHistoryHeading": "Backup history",
+  "vaultHistoryEmpty": "Your verified local backups will appear here.",
+  "vaultChecksumTag": "Check {code}",
+  "@vaultChecksumTag": {
+    "placeholders": {
+      "code": {"type": "String"}
+    }
+  },
+  "vaultBackupSaved": "Backup saved to Downloads/SmartKhata ({fileName}).",
+  "@vaultBackupSaved": {
+    "placeholders": {
+      "fileName": {"type": "String"}
+    }
+  },
+  "vaultBackupReadyShare": "Backup ready — choose where to save or share.",
+  "vaultCsvSaved": "Accountant CSV saved to Downloads/SmartKhata ({count} rows).",
+  "@vaultCsvSaved": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "vaultCsvEmpty": "No entries found to export yet.",
+  "vaultRestoreInvalid": "That file is not a valid Smart Khata backup.",
+  "vaultRestorePreviewTitle": "Restore this shop backup?",
+  "vaultRestorePreviewBody": "This replaces all current data on this phone with the backup below and restarts the app.",
+  "vaultRestoreShopLabel": "Shop in backup",
+  "vaultRestoreConfirm": "Restore backup",
+  "vaultRestoreDone": "Backup restored.",
+  "auditTitle": "Shop audit trail",
+  "auditSubtitle": "Reversals, cash adjustments & ledger log",
+  "auditEmptyTitle": "No audit events yet",
+  "auditEmptyBody": "Reversals, cash adjustments, opening balances, and shop changes are logged here permanently.",
+  "auditActionShopCreated": "Shop created",
+  "auditActionShopUpdated": "Shop profile updated",
+  "auditActionPartyCreated": "Party added",
+  "auditActionPartyUpdated": "Party updated",
+  "auditActionPartyArchived": "Party archived",
+  "auditActionPartyReactivated": "Party reactivated",
+  "auditActionOpeningBalance": "Opening balance posted",
+  "auditActionReversed": "Entry reversed",
+  "auditActionCashAdjusted": "Cash drawer adjusted",
+  "auditActionCategoryArchived": "Expense category archived",
+  "auditActionOther": "Recorded action",
+  "searchUniversalHint": "Search party, UTR, bill no., note or ₹…",
+  "searchTabAll": "All",
+  "searchTabParties": "Parties",
+  "searchTabBills": "Bills & UTRs",
+  "searchSectionParties": "Parties",
+  "searchSectionBills": "Matching bills & payments",
+  "searchNoBillsHint": "Try a UTR number, bill ref (e.g. BILL-104), note, or rupee amount.",
+  "closingProofTitle": "Daily closing slip",
+  "closingShareProof": "Share closing slip",
+  "closingStampTallied": "TALLIED",
+  "closingStampShort": "CASH SHORT",
+  "closingStampOver": "CASH OVER",
+  "closingDenominationsHeading": "Cash count breakdown",
+  "closingCoinsLine": "Coins",
+  "closingTapToViewProof": "Tap any closing to view & share proof slip"
 }

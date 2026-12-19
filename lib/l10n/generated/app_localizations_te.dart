@@ -1275,4 +1275,742 @@ class AppLocalizationsTe extends AppLocalizations {
 
   @override
   String get sampleDataLoading => 'నమూనా షాప్ సిద్ధం అవుతోంది…';
+
+  @override
+  String get settingsThemeStudio => 'థీమ్ & రూపం';
+
+  @override
+  String get settingsBackground => 'నేపథ్యం';
+
+  @override
+  String get bgThemeStudio => 'స్టూడియో';
+
+  @override
+  String get bgThemePlain => 'సాదా';
+
+  @override
+  String get bgThemeOcean => 'సముద్రం';
+
+  @override
+  String get bgThemeEmerald => 'పచ్చ';
+
+  @override
+  String get bgThemeSunset => 'సూర్యాస్తమయం';
+
+  @override
+  String get bgThemeIris => 'ఐరిస్';
+
+  @override
+  String get bgThemeTitanium => 'టైటానియం';
+
+  @override
+  String get actionEditProfile => 'మార్చు';
+
+  @override
+  String get badgeOfflineOnly => 'ఆఫ్‌లైన్';
+
+  @override
+  String get shopPreviewLabel => 'షాప్ కార్డ్ ప్రివ్యూ';
+
+  @override
+  String get shopPreviewPlaceholder => 'మీ షాప్ పేరు';
+
+  @override
+  String get actionCopyStatement => 'స్టేట్‌మెంట్ కాపీ';
+
+  @override
+  String get statementCopied =>
+      'ఖాతా స్టేట్‌మెంట్ కాపీ అయింది — వాట్సాప్ లేదా SMS లో పంపండి.';
+
+  @override
+  String statementHeader(String partyName) {
+    return '$partyName — ఖాతా వివరాలు';
+  }
+
+  @override
+  String statementBalanceLine(String amount, String direction) {
+    return 'ప్రస్తుత బాకీ: $amount ($direction)';
+  }
+
+  @override
+  String get statementRecentHeading => 'ఇటీవలి ఎంట్రీలు:';
+
+  @override
+  String get actionCopyShopCard => 'కార్డ్ కాపీ';
+
+  @override
+  String get shopCardCopied =>
+      'షాప్ కార్డ్ కాపీ అయింది — వాట్సాప్ లేదా SMS లో పంపండి.';
+
+  @override
+  String profileDetailsProgress(int filled, int total) {
+    return '$total లో $filled వివరాలు';
+  }
+
+  @override
+  String get profileSectionIdentity => 'షాప్ గుర్తింపు';
+
+  @override
+  String get spotlightTitle => 'త్వరిత శోధన';
+
+  @override
+  String get spotlightSearchHint => 'కస్టమర్లు లేదా సప్లయర్లను వెతకండి…';
+
+  @override
+  String get spotlightTooltip => 'పార్టీలను వెతకండి';
+
+  @override
+  String get spotlightNoMatches => 'సరిపోయే కస్టమర్ లేదా సప్లయర్ లేరు';
+
+  @override
+  String get spotlightEmpty =>
+      'ఇక్కడ వెతకడానికి మీ మొదటి కస్టమర్ లేదా సప్లయర్‌ను జోడించండి.';
+
+  @override
+  String get quickAddCalculatorHint => 'కౌంటర్ వద్ద ఐటెమ్స్ లెక్కించు';
+
+  @override
+  String get calculatorCopyTotal => 'మొత్తం కాపీ';
+
+  @override
+  String get calculatorCopied =>
+      'బిల్లు మొత్తం కాపీ అయింది — ఎక్కడైనా పేస్ట్ చేయండి.';
+
+  @override
+  String get dailyCloseMatchExpected => 'అంచనాకు సరిపోల్చు';
+
+  @override
+  String get dailyCloseCopySlip => 'నగదు స్లిప్ కాపీ';
+
+  @override
+  String get dailyCloseSlipCopied =>
+      'రోజు ముగింపు నగదు స్లిప్ కాపీ అయింది — వాట్సాప్ లేదా SMS లో పంపండి.';
+
+  @override
+  String get reportsCopySummary => 'రిపోర్ట్ కాపీ';
+
+  @override
+  String get reportsSummaryCopied =>
+      'రిపోర్ట్ సారాంశం కాపీ అయింది — వాట్సాప్ లేదా SMS లో పంపండి.';
+
+  @override
+  String get quickNoteGroceries => 'కిరాణా సరుకులు';
+
+  @override
+  String get quickNoteRiceDal => 'బియ్యం & పప్పు';
+
+  @override
+  String get quickNoteOilSpices => 'నూనె & మసాలాలు';
+
+  @override
+  String get quickNoteMonthlyRation => 'నెలసరి సరుకులు';
+
+  @override
+  String get quickNoteCounterCash => 'కౌంటర్ నగదు';
+
+  @override
+  String get quickNoteUpiPayment => 'UPI చెల్లింపు';
+
+  @override
+  String get quickNotePartPayment => 'పాక్షిక చెల్లింపు';
+
+  @override
+  String get quickNoteFullSettlement => 'పూర్తి సెటిల్‌మెంట్';
+
+  @override
+  String get quickNoteWholesaleStock => 'హోల్‌సేల్ సరుకు';
+
+  @override
+  String get quickNoteBeverages => 'పానీయాలు & స్నాక్స్';
+
+  @override
+  String get quickNoteBankTransfer => 'బ్యాంక్ ట్రాన్స్‌ఫర్';
+
+  @override
+  String get homeReceiptAction => 'రసీదు';
+
+  @override
+  String homeTodayCollectedPct(int percent) {
+    return 'ఈరోజు $percent% వసూలైంది';
+  }
+
+  @override
+  String get homeDrawerTallied => 'సరిపోయింది';
+
+  @override
+  String homeDrawerShort(String amount) {
+    return '$amount తక్కువ';
+  }
+
+  @override
+  String homeDrawerExcess(String amount) {
+    return '$amount ఎక్కువ';
+  }
+
+  @override
+  String get homeDrawerNotClosed => 'నగదు లెక్కించు';
+
+  @override
+  String get homeNeedsAttention => 'తక్షణ శ్రద్ధ';
+
+  @override
+  String homeAttentionCount(int count) {
+    return '$count అంశాలు';
+  }
+
+  @override
+  String homeAlertOverdueDays(int days) {
+    return '$days రోజులు దాటింది';
+  }
+
+  @override
+  String get homeAlertDueToday => 'ఈరోజు గడువు';
+
+  @override
+  String homeAlertDueInDays(int days) {
+    return '$days రోజుల్లో గడువు';
+  }
+
+  @override
+  String homeAlertCreditLimitUsed(int percent) {
+    return 'పరిమితిలో $percent%';
+  }
+
+  @override
+  String homeAlertBillsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count బిల్లులు',
+      one: '1 బిల్లు',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get homeActionRemind => 'గుర్తుచేయి';
+
+  @override
+  String get homeActionCollect => 'వసూలు';
+
+  @override
+  String get homeActionPayNow => 'చెల్లించు';
+
+  @override
+  String get homeActionOpenKhata => 'ఖాతా తెరువు';
+
+  @override
+  String get homePulseTitle => '7 రోజుల సారాంశం';
+
+  @override
+  String get homePulseCreditAndCollected => 'అప్పు & వసూలు';
+
+  @override
+  String get homePulseExpenses => 'ఖర్చులు';
+
+  @override
+  String get homePulseCopyBrief => 'సారాంశం కాపీ';
+
+  @override
+  String get homeDailyBriefCopied =>
+      'రోజువారీ షాప్ సారాంశం కాపీ అయింది — వాట్సాప్ లేదా SMS లో పంపండి.';
+
+  @override
+  String get homeFilterAll => 'అన్నీ';
+
+  @override
+  String get homeFilterCredit => 'అప్పు';
+
+  @override
+  String get homeFilterPayments => 'చెల్లింపులు';
+
+  @override
+  String get homeFilterPurchases => 'కొనుగోళ్లు';
+
+  @override
+  String get homeFilterExpenses => 'ఖర్చులు';
+
+  @override
+  String get homeFilterEmpty => 'సరిపోయే ఇటీవలి ఎంట్రీలు లేవు';
+
+  @override
+  String homeHeroPartiesDue(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count పార్టీలు బాకీ',
+      one: '1 పార్టీ బాకీ',
+      zero: 'అన్నీ క్లియర్',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get homeHeroCashLabel => 'నగదు';
+
+  @override
+  String get homeHeroBankLabel => 'బ్యాంక్ & UPI';
+
+  @override
+  String homeBriefHeader(String shopName, String date) {
+    return '$shopName — రోజువారీ సారాంశం ($date)';
+  }
+
+  @override
+  String homeBriefTodayLine(String credit, String collected, String expenses) {
+    return 'ఈరోజు: అప్పు $credit | వసూలు $collected | ఖర్చులు $expenses';
+  }
+
+  @override
+  String homeBriefBalancesLine(String customersOwed, String suppliersOwed) {
+    return 'కస్టమర్ల బాకీ: $customersOwed | సప్లయర్ల బాకీ: $suppliersOwed';
+  }
+
+  @override
+  String homeBriefDrawerLine(String cash, String bank) {
+    return 'డ్రాయర్ నగదు: $cash | బ్యాంక్ & UPI: $bank';
+  }
+
+  @override
+  String homeBriefOverdueLine(int count, String amount) {
+    return 'గడువు దాటిన కస్టమర్ బిల్లులు: $count ($amount)';
+  }
+
+  @override
+  String reportsCollectionRate(int percent) {
+    return '$percent% వసూలైంది';
+  }
+
+  @override
+  String moreCustomersCount(int count) {
+    return '$count కస్టమర్లు';
+  }
+
+  @override
+  String moreSuppliersCount(int count) {
+    return '$count సప్లయర్లు';
+  }
+
+  @override
+  String get moreActionDailyBrief => 'రోజువారీ సారాంశం';
+
+  @override
+  String get billStyleTitle => 'బిల్లు శైలి';
+
+  @override
+  String get billStyleThermal => 'థర్మల్';
+
+  @override
+  String get billStyleExecutive => 'ఇన్వాయిస్';
+
+  @override
+  String get billStyleHeritage => 'ఖాతా';
+
+  @override
+  String get billReadyTitle => 'బిల్లు షేర్ చేయడానికి సిద్ధంగా ఉంది';
+
+  @override
+  String get billTypeCredit => 'అప్పు బిల్లు';
+
+  @override
+  String get billTypePaymentReceipt => 'చెల్లింపు రసీదు';
+
+  @override
+  String get billTypePurchase => 'కొనుగోలు వోచర్';
+
+  @override
+  String get billTypeSupplierPayment => 'సప్లయర్ చెల్లింపు స్లిప్';
+
+  @override
+  String get billTypeExpense => 'ఖర్చు వోచర్';
+
+  @override
+  String get billTypeOpening => 'ప్రారంభ నిల్వ స్లిప్';
+
+  @override
+  String get billTypeReversal => 'రద్దు వోచర్';
+
+  @override
+  String get billVoucherLabel => 'వోచర్';
+
+  @override
+  String get billCustomerAccount => 'కస్టమర్ ఖాతా';
+
+  @override
+  String get billSupplierAccount => 'సప్లయర్ ఖాతా';
+
+  @override
+  String get billModeCash => 'నగదు చెల్లింపు';
+
+  @override
+  String get billModeUpi => 'ఆన్‌లైన్ · UPI';
+
+  @override
+  String get billModeBank => 'ఆన్‌లైన్ · బ్యాంక్';
+
+  @override
+  String get billModeCredit => 'అప్పుపై';
+
+  @override
+  String get billRefLabel => 'రెఫ్ / UTR';
+
+  @override
+  String get billRefHintPayment => 'UTR / UPI ట్రాన్సాక్షన్ ID (ఐచ్ఛికం)';
+
+  @override
+  String get billRefHintCharge => 'బిల్లు / స్లిప్ నంబర్ (ఐచ్ఛికం)';
+
+  @override
+  String get billPreviousBalance => 'మునుపటి నిల్వ';
+
+  @override
+  String get billThisEntry => 'ఈ ఎంట్రీ';
+
+  @override
+  String get billClosingBalance => 'ప్రస్తుత నిల్వ';
+
+  @override
+  String billSettledBills(int count, String amount) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count బాకీ బిల్లులు సెటిల్ ($amount)',
+      one: '1 బాకీ బిల్లు సెటిల్ ($amount)',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get billStampPaidCash => 'చెల్లించబడింది · నగదు';
+
+  @override
+  String get billStampPaidOnline => 'చెల్లించబడింది · ఆన్‌లైన్';
+
+  @override
+  String get billStampCreditDue => 'అప్పు బిల్లు';
+
+  @override
+  String get billStampSettled => 'సెటిల్ అయింది';
+
+  @override
+  String get billStampReversed => 'రద్దు చేయబడింది';
+
+  @override
+  String get billItemsHeading => 'వివరాలు';
+
+  @override
+  String get billFooterThanks => 'మీ వ్యాపారానికి ధన్యవాదాలు!';
+
+  @override
+  String get billFooterVerified => 'Smart Khata లో స్థానికంగా నమోదైంది';
+
+  @override
+  String billAuthorizedBy(String owner) {
+    return 'ధృవీకరణ: $owner';
+  }
+
+  @override
+  String get actionSendWhatsApp => 'వాట్సాప్‌లో పంపు';
+
+  @override
+  String get actionShareBill => 'షేర్';
+
+  @override
+  String get actionSaveBillImage => 'సేవ్';
+
+  @override
+  String get actionCopyText => 'టెక్స్ట్ కాపీ';
+
+  @override
+  String get actionDone => 'పూర్తయింది';
+
+  @override
+  String get actionCall => 'కాల్';
+
+  @override
+  String get actionShareStatement => 'స్టేట్‌మెంట్ షేర్';
+
+  @override
+  String get statementCardTitle => 'ఖాతా స్టేట్‌మెంట్';
+
+  @override
+  String get shareOpeningWhatsApp => 'మీ బిల్లుతో వాట్సాప్ తెరుస్తోంది…';
+
+  @override
+  String get shareSheetOpened => 'షేర్ ఎంపికలు తెరవబడ్డాయి.';
+
+  @override
+  String get billImageSaved => 'బిల్లు చిత్రం ఫోటోలలో సేవ్ అయింది.';
+
+  @override
+  String get billImageSaveFailed =>
+      'ప్రస్తుతం బిల్లు చిత్రం సేవ్ చేయలేకపోయింది.';
+
+  @override
+  String get reportsPaymentSplitTitle => 'నగదు vs ఆన్‌లైన్ రిజిస్టర్';
+
+  @override
+  String get reportsMoneyIn => 'వచ్చిన డబ్బు';
+
+  @override
+  String get reportsMoneyOut => 'చెల్లించిన డబ్బు';
+
+  @override
+  String get reportsChannelCash => 'నగదు';
+
+  @override
+  String get reportsChannelUpi => 'యూపీఐ (UPI)';
+
+  @override
+  String get reportsChannelBank => 'బ్యాంక్';
+
+  @override
+  String get reportsShareSummary => 'రిపోర్ట్ షేర్';
+
+  @override
+  String get shopUpiIdLabel => 'షాప్ UPI ID';
+
+  @override
+  String get shopUpiIdHelper =>
+      'ఐచ్ఛికం (ఉదా. yourshop@upi). బాకీ బిల్లులు & కౌంటర్ స్టాండీపై UPI QR చూపిస్తుంది.';
+
+  @override
+  String get shopUpiIdInvalid => 'సరైన UPI ID నమోదు చేయండి (ఉదా. name@bank).';
+
+  @override
+  String get shopUpiQrActiveBadge =>
+      'బిల్లులు & కౌంటర్ స్టాండీపై UPI QR సిద్ధంగా ఉంది';
+
+  @override
+  String get upiQrTitle => 'షాప్ UPI QR';
+
+  @override
+  String get upiQrActionPill => 'యూపీఐ QR';
+
+  @override
+  String get upiQrPayPill => 'పే QR';
+
+  @override
+  String get upiQrScanToPay => 'UPI ద్వారా స్కాన్ చేసి చెల్లించండి';
+
+  @override
+  String upiQrScanToPayAmount(String amount) {
+    return 'UPI లో $amount స్కాన్ చేసి చెల్లించండి';
+  }
+
+  @override
+  String get upiQrSetPromptTitle => 'మీ షాప్ UPI ID జోడించండి';
+
+  @override
+  String get upiQrSetPromptBody =>
+      'కౌంటర్ QR స్టాండీ చూపించడానికి మరియు బాకీ బిల్లులపై స్కాన్-టు-పే కోడ్ జోడించడానికి ఒకసారి షాప్ UPI ID సేవ్ చేయండి.';
+
+  @override
+  String get upiQrSetNow => 'UPI ID జోడించు';
+
+  @override
+  String get upiQrAmountHint => 'మొత్తం నమోదు చేయండి (ఐచ్ఛికం)';
+
+  @override
+  String get upiQrClearAmount => 'క్లియర్';
+
+  @override
+  String get upiQrCopied => 'UPI ID కాపీ అయింది.';
+
+  @override
+  String get upiQrRecordPayment => 'UPI చెల్లింపు నమోదు చేయి';
+
+  @override
+  String upiQrShareCaption(String shopName, String upiId) {
+    return '$shopName కు UPI ($upiId) ద్వారా చెల్లించండి';
+  }
+
+  @override
+  String upiQrShareCaptionAmount(String amount, String shopName, String upiId) {
+    return '$shopName కు $amount UPI ($upiId) ద్వారా చెల్లించండి';
+  }
+
+  @override
+  String get upiQrSaved => 'UPI QR కార్డ్ ఫోటోలలో సేవ్ అయింది.';
+
+  @override
+  String get vaultTitle => 'బ్యాకప్ & ఎక్స్‌పోర్ట్ వాల్ట్';
+
+  @override
+  String get vaultSubtitle => 'ఆఫ్‌లైన్ బ్యాకప్, రీస్టోర్ & CSV';
+
+  @override
+  String get vaultHealthNever => 'ఇంకా బ్యాకప్ సృష్టించలేదు';
+
+  @override
+  String get vaultHealthNeverHint =>
+      'ఫోన్ మార్చినప్పుడు మీ ఖాతా భద్రంగా ఉండటానికి ఆఫ్‌లైన్ బ్యాకప్ ఫైల్ సేవ్ చేయండి.';
+
+  @override
+  String vaultHealthBackedUp(String date) {
+    return 'చివరి బ్యాకప్: $date';
+  }
+
+  @override
+  String vaultRecordsSummary(int parties, int entries, int closings) {
+    return '$parties పార్టీలు · $entries ఎంట్రీలు · $closings క్లోజింగ్‌లు';
+  }
+
+  @override
+  String get vaultActionBackupNow => 'ఇప్పుడే షాప్ బ్యాకప్ చేయి';
+
+  @override
+  String get vaultActionShareLast => 'బ్యాకప్ ఫైల్ షేర్ చేయి';
+
+  @override
+  String get vaultActionRestore => 'బ్యాకప్ నుండి రీస్టోర్ చేయి';
+
+  @override
+  String get vaultActionExportCsv => 'అకౌంటెంట్ కోసం CSV ఎక్స్‌పోర్ట్';
+
+  @override
+  String get vaultCsvSubtitle =>
+      'UTRలు, చెల్లింపు విధానం & ఖచ్చితమైన రూపాయలతో Excel/Tally రిజిస్టర్';
+
+  @override
+  String get vaultHistoryHeading => 'బ్యాకప్ చరిత్ర';
+
+  @override
+  String get vaultHistoryEmpty =>
+      'ధృవీకరించిన మీ స్థానిక బ్యాకప్‌లు ఇక్కడ కనిపిస్తాయి.';
+
+  @override
+  String vaultChecksumTag(String code) {
+    return 'చెక్ $code';
+  }
+
+  @override
+  String vaultBackupSaved(String fileName) {
+    return 'బ్యాకప్ Downloads/SmartKhata ($fileName) లో సేవ్ అయింది.';
+  }
+
+  @override
+  String get vaultBackupReadyShare =>
+      'బ్యాకప్ సిద్ధంగా ఉంది — సేవ్ లేదా షేర్ ఎంపిక చేయండి.';
+
+  @override
+  String vaultCsvSaved(int count) {
+    return 'అకౌంటెంట్ CSV Downloads/SmartKhata లో సేవ్ అయింది ($count వరుసలు).';
+  }
+
+  @override
+  String get vaultCsvEmpty => 'ఎక్స్‌పోర్ట్ చేయడానికి ఇంకా ఎంట్రీలు లేవు.';
+
+  @override
+  String get vaultRestoreInvalid => 'ఈ ఫైల్ సరైన Smart Khata బ్యాకప్ కాదు.';
+
+  @override
+  String get vaultRestorePreviewTitle => 'ఈ షాప్ బ్యాకప్ రీస్టోర్ చేయాలా?';
+
+  @override
+  String get vaultRestorePreviewBody =>
+      'ఇది ఈ ఫోన్‌లోని ప్రస్తుత డేటాను కింది బ్యాకప్‌తో మార్చి యాప్‌ను రీస్టార్ట్ చేస్తుంది.';
+
+  @override
+  String get vaultRestoreShopLabel => 'బ్యాకప్‌లోని షాప్';
+
+  @override
+  String get vaultRestoreConfirm => 'బ్యాకప్ రీస్టోర్ చేయి';
+
+  @override
+  String get vaultRestoreDone => 'బ్యాకప్ రీస్టోర్ అయింది.';
+
+  @override
+  String get auditTitle => 'షాప్ ఆడిట్ ట్రెయిల్';
+
+  @override
+  String get auditSubtitle => 'రద్దులు, నగదు సర్దుబాట్లు & ఖాతా లాగ్';
+
+  @override
+  String get auditEmptyTitle => 'ఇంకా ఆడిట్ నమోదులు లేవు';
+
+  @override
+  String get auditEmptyBody =>
+      'రద్దులు, నగదు సర్దుబాట్లు, ప్రారంభ నిల్వలు మరియు షాప్ మార్పులు ఇక్కడ శాశ్వతంగా నమోదవుతాయి.';
+
+  @override
+  String get auditActionShopCreated => 'షాప్ సృష్టించబడింది';
+
+  @override
+  String get auditActionShopUpdated => 'షాప్ ప్రొఫైల్ అప్‌డేట్';
+
+  @override
+  String get auditActionPartyCreated => 'పార్టీ జోడించబడింది';
+
+  @override
+  String get auditActionPartyUpdated => 'పార్టీ అప్‌డేట్ చేయబడింది';
+
+  @override
+  String get auditActionPartyArchived => 'పార్టీ ఆర్కైవ్ చేయబడింది';
+
+  @override
+  String get auditActionPartyReactivated => 'పార్టీ మళ్లీ యాక్టివ్ అయింది';
+
+  @override
+  String get auditActionOpeningBalance => 'ప్రారంభ నిల్వ నమోదైంది';
+
+  @override
+  String get auditActionReversed => 'ఎంట్రీ రద్దు చేయబడింది';
+
+  @override
+  String get auditActionCashAdjusted => 'నగదు సర్దుబాటు చేయబడింది';
+
+  @override
+  String get auditActionCategoryArchived => 'ఖర్చు వర్గం ఆర్కైవ్ అయింది';
+
+  @override
+  String get auditActionOther => 'నమోదైన చర్య';
+
+  @override
+  String get searchUniversalHint =>
+      'పార్టీ, UTR, బిల్లు నం., నోట్ లేదా ₹ వెతకండి…';
+
+  @override
+  String get searchTabAll => 'అన్నీ';
+
+  @override
+  String get searchTabParties => 'పార్టీలు';
+
+  @override
+  String get searchTabBills => 'బిల్లులు & UTRలు';
+
+  @override
+  String get searchSectionParties => 'పార్టీలు';
+
+  @override
+  String get searchSectionBills => 'సరిపోలిన బిల్లులు & చెల్లింపులు';
+
+  @override
+  String get searchNoBillsHint =>
+      'UTR నంబర్, బిల్లు రెఫ్ (ఉదా. BILL-104), నోట్ లేదా రూపాయల మొత్తం ప్రయత్నించండి.';
+
+  @override
+  String get closingProofTitle => 'రోజువారీ క్లోజింగ్ స్లిప్';
+
+  @override
+  String get closingShareProof => 'క్లోజింగ్ స్లిప్ షేర్ చేయి';
+
+  @override
+  String get closingStampTallied => 'సరిపోయింది';
+
+  @override
+  String get closingStampShort => 'నగదు తక్కువ';
+
+  @override
+  String get closingStampOver => 'నగదు ఎక్కువ';
+
+  @override
+  String get closingDenominationsHeading => 'నగదు లెక్కింపు వివరాలు';
+
+  @override
+  String get closingCoinsLine => 'నాణేలు';
+
+  @override
+  String get closingTapToViewProof =>
+      'ప్రూఫ్ స్లిప్ చూడటానికి & షేర్ చేయడానికి ఏదైనా క్లోజింగ్ నొక్కండి';
 }

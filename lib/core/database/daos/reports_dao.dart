@@ -57,6 +57,18 @@ class ExpenseCategoryTotalRow {
   final int entryCount;
 }
 
+class PaymentChannelTotalRow {
+  const PaymentChannelTotalRow({
+    required this.direction,
+    required this.method,
+    required this.totalPaise,
+  });
+
+  final MovementDirection direction;
+  final PaymentMethod method;
+  final int totalPaise;
+}
+
 /// Read-only analytical queries for Reports & Aging (SK-0803..0806).
 @DriftAccessor(include: {'../schema/operations.drift'})
 class ReportsDao extends DatabaseAccessor<AppDatabase> with _$ReportsDaoMixin {
@@ -65,6 +77,12 @@ class ReportsDao extends DatabaseAccessor<AppDatabase> with _$ReportsDaoMixin {
   static const _roles = CodedEnumConverter<PartyRole>(PartyRole.values);
   static const _types = CodedEnumConverter<TransactionType>(
     TransactionType.values,
+  );
+  static const _methods = CodedEnumConverter<PaymentMethod>(
+    PaymentMethod.values,
+  );
+  static const _directions = CodedEnumConverter<MovementDirection>(
+    MovementDirection.values,
   );
   static const _instant = EpochMsConverter();
 
@@ -119,6 +137,48 @@ GROUP BY t.transaction_type
       for (final row in rows)
         _types.fromSql(row.read<String>('type')): row.read<int>('total'),
     };
+  }
+
+  /// Money movement totals grouped by direction (`inflow`/`outflow`) and
+  /// payment method (`cash`/`upi`/`bank_transfer`) within `[fromDate, toDate]`,
+  /// excluding reversals and reversed headers.
+  Future<List<PaymentChannelTotalRow>> paymentChannelTotals({
+    required String shopId,
+    required String fromDate,
+    required String toDate,
+  }) async {
+    final rows = await customSelect(
+      '''
+SELECT mm.direction AS direction,
+       mm.payment_method AS method,
+       SUM(mm.amount_paise) AS total
+FROM money_movements mm
+JOIN financial_transactions t ON t.id = mm.transaction_id
+WHERE mm.shop_id = ?1
+  AND (?2 = '' OR t.business_date >= ?2)
+  AND (?3 = '' OR t.business_date <= ?3)
+  AND t.transaction_type <> 'transaction_reversal'
+  AND NOT EXISTS (
+    SELECT 1 FROM financial_transactions r
+    WHERE r.reversal_of_transaction_id = t.id
+  )
+GROUP BY mm.direction, mm.payment_method
+''',
+      variables: [
+        Variable.withString(shopId),
+        Variable.withString(fromDate),
+        Variable.withString(toDate),
+      ],
+      readsFrom: {moneyMovements, financialTransactions},
+    ).get();
+    return [
+      for (final row in rows)
+        PaymentChannelTotalRow(
+          direction: _directions.fromSql(row.read<String>('direction')),
+          method: _methods.fromSql(row.read<String>('method')),
+          totalPaise: row.read<int>('total'),
+        ),
+    ];
   }
 
   /// All party accounts with a non-zero derived balance. Customer and

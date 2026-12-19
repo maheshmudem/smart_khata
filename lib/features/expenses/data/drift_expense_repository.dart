@@ -189,8 +189,9 @@ final class DriftExpenseRepository implements ExpenseRepository {
       }
 
       final now = _clock.nowUtc();
+      final effectiveAt = posting.effectiveAt ?? now;
       final businessDate = BusinessDate.fromInstant(
-        now,
+        effectiveAt,
         ShopTimeZone.resolve(shop.timeZone),
       );
       final transactionId = _ids.newId();
@@ -201,10 +202,11 @@ final class DriftExpenseRepository implements ExpenseRepository {
           shopId: shop.id,
           transactionType: TransactionType.expense,
           amountPaise: posting.amount.paise,
-          effectiveAt: now,
+          effectiveAt: effectiveAt,
           recordedAt: now,
           businessDate: businessDate.toIso(),
           description: Value(posting.note),
+          referenceNumber: Value(posting.referenceNumber),
           operationId: posting.operationId,
           createdAt: now,
         ),
@@ -237,6 +239,7 @@ final class DriftExpenseRepository implements ExpenseRepository {
           paymentMethod: posting.method,
           direction: MovementDirection.outflow,
           amountPaise: posting.amount.paise,
+          referenceNumber: Value(posting.referenceNumber),
           createdAt: now,
         ),
       );

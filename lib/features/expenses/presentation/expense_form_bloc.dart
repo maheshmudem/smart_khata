@@ -61,6 +61,14 @@ final class ExpenseNoteChanged extends ExpenseFormEvent {
   List<Object?> get props => [note];
 }
 
+final class ExpenseReferenceChanged extends ExpenseFormEvent {
+  const ExpenseReferenceChanged(this.referenceNumber);
+  final String referenceNumber;
+
+  @override
+  List<Object?> get props => [referenceNumber];
+}
+
 final class ExpenseCategoryAdded extends ExpenseFormEvent {
   const ExpenseCategoryAdded(this.name);
   final String name;
@@ -89,9 +97,11 @@ final class ExpenseFormState extends Equatable {
     this.method = PaymentMethod.cash,
     this.payee = '',
     this.note = '',
+    this.referenceNumber = '',
     this.errors = const {},
     this.status = SubmitStatus.idle,
     this.failure,
+    this.savedTransactionId,
   });
 
   final LoadState<List<ExpenseCategoryItem>> categories;
@@ -100,12 +110,17 @@ final class ExpenseFormState extends Equatable {
   final PaymentMethod method;
   final String payee;
   final String note;
+  final String referenceNumber;
   final Map<String, ValidationError> errors;
   final SubmitStatus status;
   final Failure? failure;
+  final String? savedTransactionId;
 
   bool get isDirty =>
-      amount != null || payee.trim().isNotEmpty || note.trim().isNotEmpty;
+      amount != null ||
+      payee.trim().isNotEmpty ||
+      note.trim().isNotEmpty ||
+      referenceNumber.trim().isNotEmpty;
 
   ExpenseFormState copyWith({
     LoadState<List<ExpenseCategoryItem>>? categories,
@@ -115,10 +130,12 @@ final class ExpenseFormState extends Equatable {
     PaymentMethod? method,
     String? payee,
     String? note,
+    String? referenceNumber,
     Map<String, ValidationError>? errors,
     SubmitStatus? status,
     Failure? failure,
     bool clearFailure = false,
+    String? savedTransactionId,
   }) => ExpenseFormState(
     categories: categories ?? this.categories,
     categoryId: categoryId ?? this.categoryId,
@@ -126,9 +143,11 @@ final class ExpenseFormState extends Equatable {
     method: method ?? this.method,
     payee: payee ?? this.payee,
     note: note ?? this.note,
+    referenceNumber: referenceNumber ?? this.referenceNumber,
     errors: errors ?? this.errors,
     status: status ?? this.status,
     failure: clearFailure ? null : failure ?? this.failure,
+    savedTransactionId: savedTransactionId ?? this.savedTransactionId,
   );
 
   @override
@@ -139,9 +158,11 @@ final class ExpenseFormState extends Equatable {
     method,
     payee,
     note,
+    referenceNumber,
     errors,
     status,
     failure,
+    savedTransactionId,
   ];
 }
 
@@ -152,7 +173,14 @@ class ExpenseFormBloc extends Bloc<ExpenseFormEvent, ExpenseFormState> {
     required this._recordExpense,
     required this._createCategory,
     required this.operationId,
-  }) : super(const ExpenseFormState()) {
+    Money? initialAmount,
+    String? initialNote,
+  }) : super(
+         ExpenseFormState(
+           amount: initialAmount,
+           note: initialNote ?? '',
+         ),
+       ) {
     on<ExpenseFormStarted>(_onStarted);
     on<_CategoriesLoaded>(_onCategoriesLoaded);
     on<ExpenseAmountChanged>(
@@ -183,6 +211,10 @@ class ExpenseFormBloc extends Bloc<ExpenseFormEvent, ExpenseFormState> {
     );
     on<ExpenseNoteChanged>(
       (event, emit) => emit(state.copyWith(note: event.note)),
+    );
+    on<ExpenseReferenceChanged>(
+      (event, emit) =>
+          emit(state.copyWith(referenceNumber: event.referenceNumber)),
     );
     on<ExpenseCategoryAdded>(_onCategoryAdded);
     on<ExpenseFormSubmitted>(_onSubmitted, transformer: droppable());
@@ -238,10 +270,18 @@ class ExpenseFormBloc extends Bloc<ExpenseFormEvent, ExpenseFormState> {
         operationId: operationId,
         payee: state.payee,
         note: state.note,
+        referenceNumber: state.referenceNumber,
       ),
     );
     switch (result) {
-      case Ok() || Err(failure: DuplicateOperationFailure()):
+      case Ok(value: final txId):
+        emit(
+          state.copyWith(
+            status: SubmitStatus.success,
+            savedTransactionId: txId,
+          ),
+        );
+      case Err(failure: DuplicateOperationFailure()):
         emit(state.copyWith(status: SubmitStatus.success));
       case Err(failure: ValidationFailure(:final errors)):
         emit(state.copyWith(status: SubmitStatus.failure, errors: errors));

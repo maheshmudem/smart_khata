@@ -9,6 +9,10 @@ import 'package:smart_khata/app/router/app_routes.dart';
 import 'package:smart_khata/app/router/app_shell.dart';
 import 'package:smart_khata/core/date_time/clock.dart';
 import 'package:smart_khata/core/ids/id_generator.dart';
+import 'package:smart_khata/core/money/money.dart';
+import 'package:smart_khata/features/backup/domain/backup_vault.dart';
+import 'package:smart_khata/features/backup/presentation/audit_trail_page.dart';
+import 'package:smart_khata/features/backup/presentation/backup_vault_page.dart';
 import 'package:smart_khata/features/cash_book/domain/cash_book.dart';
 import 'package:smart_khata/features/cash_book/presentation/cash_book_cubit.dart';
 import 'package:smart_khata/features/cash_book/presentation/cash_book_page.dart';
@@ -93,7 +97,12 @@ GoRouter createAppRouter({
                 path: AppRoutes.home,
                 builder: (context, state) => BlocProvider(
                   create: (_) => HomeCubit(getIt<DashboardRepository>()),
-                  child: const HomePage(),
+                  child: HomePage(
+                    parties: getIt<PartyRepository>(),
+                    ledger: getIt<LedgerRepository>(),
+                    vault: getIt<BackupVaultRepository>(),
+                    newOperationId: getIt<IdGenerator>().newId,
+                  ),
                 ),
               ),
             ],
@@ -123,10 +132,18 @@ GoRouter createAppRouter({
             routes: [
               GoRoute(
                 path: AppRoutes.reports,
-                builder: (context, state) => BlocProvider(
-                  create: (_) => ReportsCubit(getIt<ReportsRepository>()),
-                  child: const ReportsPage(),
-                ),
+                builder: (context, state) {
+                  final tabCode = state.uri.queryParameters['tab'];
+                  final tab = reportsTabFromCode(tabCode);
+                  return BlocProvider(
+                    key: ValueKey(tabCode),
+                    create: (_) => ReportsCubit(
+                      getIt<ReportsRepository>(),
+                      initialTab: tab,
+                    ),
+                    child: ReportsPage(vault: getIt<BackupVaultRepository>()),
+                  );
+                },
               ),
             ],
           ),
@@ -169,6 +186,11 @@ GoRouter createAppRouter({
               EntryType.fromCode(state.pathParameters['type']) ??
               EntryType.customerCredit;
           final partyId = state.uri.queryParameters['party'];
+          final amountPaise = AppRoutes.amountPaiseFrom(
+            state.uri.queryParameters,
+          );
+          final initialNote = AppRoutes.noteFrom(state.uri.queryParameters);
+          final initialMethod = AppRoutes.methodFrom(state.uri.queryParameters);
           return BlocProvider(
             create: (_) => EntryFormBloc(
               type: type,
@@ -178,8 +200,17 @@ GoRouter createAppRouter({
               // Created once, when the form opens (FR-PAY-006).
               operationId: getIt<IdGenerator>().newId(),
               partyId: partyId,
+              initialAmount: amountPaise == null
+                  ? null
+                  : Money.fromPaise(
+                      amountPaise > Money.maxPaise
+                          ? Money.maxPaise
+                          : amountPaise,
+                    ),
+              initialNote: initialNote,
+              initialMethod: initialMethod,
             )..add(const EntryFormStarted()),
-            child: const EntryFormPage(),
+            child: EntryFormPage(ledger: getIt<LedgerRepository>()),
           );
         },
       ),
@@ -194,6 +225,7 @@ GoRouter createAppRouter({
             postOpeningBalance: getIt<PostOpeningBalance>(),
             newOperationId: getIt<IdGenerator>().newId,
             ledger: getIt<LedgerRepository>(),
+            shops: getIt<ShopRepository>(),
           ),
         ),
         routes: [
@@ -222,15 +254,29 @@ GoRouter createAppRouter({
       ),
       GoRoute(
         path: AppRoutes.expenseNew,
-        builder: (context, state) => BlocProvider(
-          create: (_) => ExpenseFormBloc(
-            expenses: getIt<ExpenseRepository>(),
-            recordExpense: getIt<RecordExpense>(),
-            createCategory: getIt<CreateExpenseCategory>(),
-            operationId: getIt<IdGenerator>().newId(),
-          )..add(const ExpenseFormStarted()),
-          child: const ExpenseFormPage(),
-        ),
+        builder: (context, state) {
+          final amountPaise = AppRoutes.amountPaiseFrom(
+            state.uri.queryParameters,
+          );
+          final initialNote = AppRoutes.noteFrom(state.uri.queryParameters);
+          return BlocProvider(
+            create: (_) => ExpenseFormBloc(
+              expenses: getIt<ExpenseRepository>(),
+              recordExpense: getIt<RecordExpense>(),
+              createCategory: getIt<CreateExpenseCategory>(),
+              operationId: getIt<IdGenerator>().newId(),
+              initialAmount: amountPaise == null
+                  ? null
+                  : Money.fromPaise(
+                      amountPaise > Money.maxPaise
+                          ? Money.maxPaise
+                          : amountPaise,
+                    ),
+              initialNote: initialNote,
+            )..add(const ExpenseFormStarted()),
+            child: ExpenseFormPage(ledger: getIt<LedgerRepository>()),
+          );
+        },
       ),
       GoRoute(
         path: AppRoutes.cashBook,
@@ -254,7 +300,21 @@ GoRouter createAppRouter({
           child: DailyClosingPage(
             postAdjustment: getIt<PostCashAdjustment>(),
             newOperationId: getIt<IdGenerator>().newId,
+            shops: getIt<ShopRepository>(),
           ),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.backupVault,
+        builder: (context, state) => BackupVaultPage(
+          vault: getIt<BackupVaultRepository>(),
+          onAppRestored: onAppReset,
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.auditTrail,
+        builder: (context, state) => AuditTrailPage(
+          vault: getIt<BackupVaultRepository>(),
         ),
       ),
       if (kDebugMode)

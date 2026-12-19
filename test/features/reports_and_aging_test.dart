@@ -325,7 +325,9 @@ void main() {
         ); // 12 days ago = Nov 3
 
         // Equatable props coverage.
-        expect(all.props.length, 14);
+        expect(all.props.length, 15);
+        expect(all.paymentChannels.props.length, 6);
+        expect(all.paymentChannels.hasActivity, isTrue);
         expect(all.customerDues.single.props.length, 6);
         expect(all.customerAging[1].props.length, 4);
         expect(all.customerAging[1].charges.single.props.length, 5);

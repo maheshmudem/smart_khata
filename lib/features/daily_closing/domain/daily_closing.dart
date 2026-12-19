@@ -37,6 +37,23 @@ final class DenominationBreakdown extends Equatable {
     return DenominationBreakdown(Map.unmodifiable(map));
   }
 
+  /// Breaks whole rupees of [amount] into minimal Indian notes and coins
+  /// using pure integer division (UI pre-fill helper only; never alters
+  /// `money_movements`).
+  factory DenominationBreakdown.forAmount(Money amount) {
+    var remaining = amount.paise ~/ Money.paisePerRupee;
+    if (remaining <= 0) return empty;
+    final map = <int, int>{};
+    for (final d in indianDenominationsRupees) {
+      if (remaining >= d) {
+        final count = remaining ~/ d;
+        map[d] = count;
+        remaining -= count * d;
+      }
+    }
+    return DenominationBreakdown(Map.unmodifiable(map));
+  }
+
   static const DenominationBreakdown empty = DenominationBreakdown({});
 
   /// Map of denomination in rupees (`500`, `200`, ...) -> non-negative count.

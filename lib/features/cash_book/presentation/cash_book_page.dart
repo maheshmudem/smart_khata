@@ -21,6 +21,7 @@ import 'package:smart_khata/core/widgets/khata_book_card.dart';
 import 'package:smart_khata/core/widgets/l10n_extensions.dart';
 import 'package:smart_khata/core/widgets/liquid_glass.dart';
 import 'package:smart_khata/core/widgets/money_text.dart';
+import 'package:smart_khata/core/widgets/motion.dart';
 import 'package:smart_khata/core/widgets/state_views.dart';
 import 'package:smart_khata/features/cash_book/domain/cash_book.dart';
 import 'package:smart_khata/features/cash_book/presentation/cash_adjustment_sheet.dart';
@@ -134,91 +135,109 @@ class _LoadedBody extends StatelessWidget {
       ),
       children: [
         if (snapshot.accounts.length > 1) ...[
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
+          if (snapshot.accounts.length <= 3)
+            SlidingGlassSwitch<String>(
+              selected: account?.id ?? snapshot.accounts.first.id,
+              onChanged: onSelectAccount,
+              options: [
                 for (final acc in snapshot.accounts)
-                  Padding(
-                    padding: const EdgeInsets.only(right: AppSpacing.sm),
-                    child: ChoiceChip(
-                      label: Text(acc.name),
-                      selected: acc.id == account?.id,
-                      showCheckmark: false,
-                      onSelected: (_) {
-                        AppHaptics.selection();
-                        onSelectAccount(acc.id);
-                      },
-                    ),
+                  SlidingGlassOption(
+                    value: acc.id,
+                    label: acc.name,
+                    icon: acc.accountType == MoneyAccountType.cash
+                        ? AppIcons.cashBook
+                        : AppIcons.bank,
                   ),
               ],
+            )
+          else
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (final acc in snapshot.accounts)
+                    Padding(
+                      padding: const EdgeInsets.only(right: AppSpacing.sm),
+                      child: ChoiceChip(
+                        label: Text(acc.name),
+                        selected: acc.id == account?.id,
+                        showCheckmark: false,
+                        onSelected: (_) {
+                          AppHaptics.selection();
+                          onSelectAccount(acc.id);
+                        },
+                      ),
+                    ),
+                ],
+              ),
             ),
-          ),
           const SizedBox(height: AppSpacing.md),
         ],
         if (account != null) ...[
-          KhataBookCard(
-            gradient: account.accountType == MoneyAccountType.cash
-                ? AppGradients.treasury
-                : AppGradients.suppliers,
-            spineColor: account.accountType == MoneyAccountType.cash
-                ? AppColors.brandBrassSafe
-                : AppColors.brandIndigo,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Icon(
-                      account.accountType == MoneyAccountType.cash
-                          ? AppIcons.cashBook
-                          : AppIcons.bank,
-                      size: AppSizes.iconSm,
-                      color: AppGradients.onGradientMuted,
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
-                    Expanded(
-                      child: Text(
-                        account.name,
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          color: AppGradients.onGradientMuted,
+          StaggeredEntrance(
+            child: KhataBookCard(
+              gradient: account.accountType == MoneyAccountType.cash
+                  ? AppGradients.treasury
+                  : AppGradients.suppliers,
+              spineColor: account.accountType == MoneyAccountType.cash
+                  ? AppColors.brandBrassSafe
+                  : AppColors.brandIndigo,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(
+                        account.accountType == MoneyAccountType.cash
+                            ? AppIcons.cashBook
+                            : AppIcons.bank,
+                        size: AppSizes.iconSm,
+                        color: AppGradients.onGradientMuted,
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      Expanded(
+                        child: Text(
+                          account.name,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            color: AppGradients.onGradientMuted,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: AnimatedMoneyText(
-                    account.balance,
-                    style: theme.textTheme.displaySmall,
-                    color: AppGradients.onGradient,
+                    ],
                   ),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                Wrap(
-                  spacing: AppSpacing.sm,
-                  runSpacing: AppSpacing.sm,
-                  children: [
-                    _HeroMetric(
-                      label: l10n.cashBookOpening,
-                      value: MoneyFormatter.format(account.openingBalance),
+                  const SizedBox(height: AppSpacing.sm),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: AnimatedMoneyText(
+                      account.balance,
+                      style: theme.textTheme.displaySmall,
+                      color: AppGradients.onGradient,
                     ),
-                    _HeroMetric(
-                      label: l10n.cashBookInflows,
-                      value:
-                          '+${MoneyFormatter.format(snapshot.periodInflows)}',
-                    ),
-                    _HeroMetric(
-                      label: l10n.cashBookOutflows,
-                      value:
-                          '−${MoneyFormatter.format(snapshot.periodOutflows)}',
-                    ),
-                  ],
-                ),
-              ],
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  Wrap(
+                    spacing: AppSpacing.sm,
+                    runSpacing: AppSpacing.sm,
+                    children: [
+                      _HeroMetric(
+                        label: l10n.cashBookOpening,
+                        value: MoneyFormatter.format(account.openingBalance),
+                      ),
+                      _HeroMetric(
+                        label: l10n.cashBookInflows,
+                        value:
+                            '+${MoneyFormatter.format(snapshot.periodInflows)}',
+                      ),
+                      _HeroMetric(
+                        label: l10n.cashBookOutflows,
+                        value:
+                            '−${MoneyFormatter.format(snapshot.periodOutflows)}',
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
           const SizedBox(height: AppSpacing.md),

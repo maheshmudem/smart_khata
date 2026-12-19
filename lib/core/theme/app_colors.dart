@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:smart_khata/core/theme/app_bg_theme.dart';
 
 /// Apple Ocean Sapphire & Mint colour system for Smart Khata.
 ///
@@ -123,6 +124,32 @@ abstract final class AppColors {
         onInverseSurface: const Color(0xFF0B1324),
         inversePrimary: brandSapphire,
       );
+
+  /// Returns a [ColorScheme] harmoniously tinted to [bgTheme] for [brightness].
+  /// Every surface preserves >= 4.5:1 WCAG AA contrast for all text & semantic
+  /// tokens (verified across all 6 presets in `contrast_test.dart`).
+  static ColorScheme schemeFor(Brightness brightness, AppBgTheme bgTheme) {
+    final p = AppBgThemes.paletteOf(bgTheme);
+    if (brightness == Brightness.light) {
+      return light.copyWith(
+        surface: p.lightNormalSurface,
+        surfaceContainerLow: p.lightNormalSurface,
+        surfaceContainer: p.lightNormalContainer,
+        surfaceContainerHigh: p.lightNormalContainerHigh,
+        surfaceContainerHighest: p.lightNormalContainerHighest,
+        outlineVariant: p.lightNormalOutlineVariant,
+      );
+    }
+    return dark.copyWith(
+      surface: p.darkNormalSurface,
+      surfaceContainerLow: p.darkNormalSurface,
+      surfaceContainerLowest: p.darkNormalCard,
+      surfaceContainer: p.darkNormalContainer,
+      surfaceContainerHigh: p.darkNormalContainerHigh,
+      surfaceContainerHighest: p.darkNormalContainerHighest,
+      outlineVariant: p.darkNormalOutlineVariant,
+    );
+  }
 }
 
 /// Optical iPhone iOS 26 Liquid Glass wallpaper & specular refraction tokens.
@@ -155,49 +182,69 @@ abstract final class AppGlassColors {
   static const Color lightCanvasBase = Color(0xFFD6E8FA);
   static const Color darkCanvasBase = Color(0xFF071022);
 
-  /// Crystal-clear translucent iOS 26 glass card fill (lets aurora refract!).
+  /// Authentic Apple iOS 26 crystal-clear Light Liquid Glass content fill:
+  /// genuinely transparent optical glass (44% catch-light -> 20% crystal clear
+  /// belly -> 34% bottom caustic bounce) so sculpted wallpaper light waves
+  /// visibly refract and bend through every card while dark ink stays crisp.
   static const List<Color> lightFill = [
-    Color(0x88FFFFFF), // 53% crystal catch-light top-left
-    Color(0x4CFFFFFF), // 30% clear optical glass mid
-    Color(0x66EEF7FF), // 40% icy bottom refraction
+    Color(0x70FFFFFF), // 44% glossy top-left specular skylight
+    Color(0x33FFFFFF), // 20% crystal-clear optical glass center
+    Color(0x56FFFFFF), // 34% luminous bottom caustic bounce
   ];
 
   /// Dark obsidian optical glass card fill.
   static const List<Color> darkFill = [
-    Color(0x30FFFFFF), // 19% silver top-left gleam
+    Color(0x2EFFFFFF), // 18% silver top-left gleam
     Color(0x1493C5FD), // 8% translucent sapphire body
-    Color(0x2A071020), // 16% deep obsidian base
+    Color(0x26080D18), // 15% deep space obsidian base
   ];
 
-  /// Floating iOS 26 Liquid Glass capsule dock & sticky bar fill.
+  /// Ultra-clear blown-crystal floating iOS 26 Liquid Glass dock & pill fill.
   static const List<Color> lightChromeFill = [
-    Color(0x94FFFFFF), // 58% luminous frosted glass
-    Color(0x62F0F7FF), // 38% clear refractive mid
-    Color(0x7EFFFFFF), // 49% bottom counter-sheen
+    Color(0x66FFFFFF), // 40% crisp overhead refraction
+    Color(0x26FFFFFF), // 15% pure liquid-crystal transparency
+    Color(0x4DFFFFFF), // 30% bright caustic underside
   ];
 
   /// Dark floating Liquid Glass capsule dock fill.
   static const List<Color> darkChromeFill = [
-    Color(0x7814213B),
-    Color(0x5C0A1326),
-    Color(0x6E121E36),
+    Color(0x8C151F34),
+    Color(0x6A0B1222),
+    Color(0x7E121C30),
   ];
 
-  /// 5-stop carved bevel specular rim (bright opposite corners, quiet mids).
+  /// 5-stop chromatic carved-crystal specular bevel rim (pure white catch-light
+  /// corners + subtle optical prism dispersion along the diagonal edges).
+  static List<Color> lightRimFor(Color rimTint) => [
+    const Color(0xFFFFFFFF), // razor-crisp 100% white top-left bevel
+    const Color(0xA6FFFFFF), // luminous upper-right specular falloff
+    rimTint, // chromatic glass prism dispersion
+    const Color(0xB3E0F2FE), // cool caustic aqua glint
+    const Color(0xFAFFFFFF), // bright white bottom-right counter-glint
+  ];
+
+  static List<Color> darkRimFor(Color rimTint) => [
+    const Color(0xA3FFFFFF), // crisp titanium-silver top-left bevel
+    const Color(0x2CFFFFFF), // quiet dark side
+    rimTint, // subtle theme-matched refraction
+    const Color(0x2AFFFFFF),
+    const Color(0x74E2EEFF), // luminous bottom-right counter-glint
+  ];
+
   static const List<Color> lightRim = [
-    Color(0xFAFFFFFF), // bright pure white top-left bevel
-    Color(0x52FFFFFF), // soft translucent top-right fade
-    Color(0x3893C5FD), // subtle refractive sapphire edge
-    Color(0x5CE0F2FE), // rising aqua glint
-    Color(0xE8FFFFFF), // bright white bottom-right counter-glint
+    Color(0xFFFFFFFF),
+    Color(0xA6FFFFFF),
+    Color(0x8860A5FA),
+    Color(0xB3E0F2FE),
+    Color(0xFAFFFFFF),
   ];
 
   static const List<Color> darkRim = [
-    Color(0x94FFFFFF), // crisp silver top-left bevel
-    Color(0x28FFFFFF), // dark quiet side
-    Color(0x3060A5FA), // subtle sapphire refraction
-    Color(0x24FFFFFF),
-    Color(0x66BAE6FD), // luminous bottom-right counter-glint
+    Color(0xA3FFFFFF),
+    Color(0x2CFFFFFF),
+    Color(0x4860A5FA),
+    Color(0x2AFFFFFF),
+    Color(0x74E2EEFF),
   ];
 }
 
@@ -245,32 +292,31 @@ abstract final class AppGradients {
 abstract final class AppShadows {
   static const List<BoxShadow> card = [
     BoxShadow(
-      color: Color(0x0B0B1324),
-      blurRadius: 8,
-      offset: Offset(0, 2),
+      color: Color(0x100B1324),
+      blurRadius: 14,
+      spreadRadius: -3,
+      offset: Offset(0, 5),
+    ),
+    BoxShadow(
+      color: Color(0x080B1324),
+      blurRadius: 3,
+      offset: Offset(0, 1),
     ),
   ];
 
   static const List<BoxShadow> glassLight = [
     BoxShadow(
-      color: Color(0x1E003D99),
-      blurRadius: 24,
-      spreadRadius: -6,
-      offset: Offset(0, 10),
-    ),
-    BoxShadow(
-      color: Color(0x0D0B1324),
-      blurRadius: 6,
-      offset: Offset(0, 2),
+      color: Color(0x10003D99),
+      blurRadius: 18,
+      offset: Offset(0, 6),
     ),
   ];
 
   static const List<BoxShadow> glassDark = [
     BoxShadow(
-      color: Color(0x66000000),
-      blurRadius: 28,
-      spreadRadius: -4,
-      offset: Offset(0, 12),
+      color: Color(0x3D000000),
+      blurRadius: 20,
+      offset: Offset(0, 8),
     ),
   ];
 
@@ -300,24 +346,17 @@ abstract final class AppShadows {
 
   static const List<BoxShadow> floatingGlassDockLight = [
     BoxShadow(
-      color: Color(0x1F003D99),
-      blurRadius: 28,
-      spreadRadius: -6,
-      offset: Offset(0, 12),
-    ),
-    BoxShadow(
-      color: Color(0x100B1324),
-      blurRadius: 8,
-      offset: Offset(0, 3),
+      color: Color(0x16003D99),
+      blurRadius: 22,
+      offset: Offset(0, 8),
     ),
   ];
 
   static const List<BoxShadow> floatingGlassDockDark = [
     BoxShadow(
-      color: Color(0x73000000),
-      blurRadius: 28,
-      spreadRadius: -4,
-      offset: Offset(0, 12),
+      color: Color(0x52000000),
+      blurRadius: 22,
+      offset: Offset(0, 8),
     ),
   ];
 }

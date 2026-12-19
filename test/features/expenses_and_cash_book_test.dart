@@ -438,7 +438,7 @@ void main() {
         method: PaymentMethod.cash,
         operationId: 'op1',
       );
-      expect(post.props.length, 6);
+      expect(post.props.length, 8);
 
       final cmd = RecordExpenseCommand(
         categoryId: '1',
@@ -446,7 +446,7 @@ void main() {
         method: PaymentMethod.cash,
         operationId: 'op1',
       );
-      expect(cmd.props.length, 6);
+      expect(cmd.props.length, 7);
 
       const acc = MoneyAccountSummary(
         id: 'm1',

@@ -16,6 +16,7 @@ import 'package:smart_khata/app/di/injection.dart';
 import 'package:smart_khata/app/localization/locale_cubit.dart';
 import 'package:smart_khata/app/router/app_routes.dart';
 import 'package:smart_khata/core/database/app_database.dart';
+import 'package:smart_khata/core/theme/app_bg_theme.dart';
 import 'package:smart_khata/core/theme/app_ui_style.dart';
 import 'package:smart_khata/features/ledger/domain/entry_type.dart';
 import 'package:smart_khata/features/settings/domain/sample_data_seeder.dart';
@@ -83,6 +84,7 @@ void main() {
     Locale locale = AppLocales.english,
     Brightness brightness = Brightness.light,
     UiStyle uiStyle = UiStyle.glass,
+    AppBgTheme bgTheme = AppBgTheme.studio,
   }) async {
     tester.view.physicalSize = const Size(1080, 2340);
     tester.view.devicePixelRatio = 3;
@@ -95,10 +97,12 @@ void main() {
         settings: InMemorySettingsRepository(
           onboardingComplete: onboarded,
           uiStyleCode: AppUiStyles.codeOf(uiStyle),
+          bgThemeCode: AppBgThemes.codeOf(bgTheme),
         ),
         initialLocale: locale,
         onboardingComplete: onboarded,
         initialUiStyle: uiStyle,
+        initialBgTheme: bgTheme,
         onAppReset: () {},
       ),
     );
@@ -138,6 +142,10 @@ void main() {
   shotTest('home and tabs (Liquid Glass)', (tester) async {
     await pumpApp(tester, onboarded: true);
     await shot(tester, '03_home');
+    await tester.tap(find.byTooltip('Search parties'));
+    await shot(tester, '28_spotlight_search');
+    router(tester).pop();
+    await settle(tester);
     await tester.drag(find.byType(Scrollable).first, const Offset(0, -700));
     await shot(tester, '04_home_scrolled');
 
@@ -149,13 +157,37 @@ void main() {
     await tester.tap(find.text('More'));
     await shot(tester, '07_more');
 
-    await tester.tap(find.text('Add'));
+    // Shop Profile live preview screen from More hero card.
+    await tester.tap(find.text('Edit'));
+    await shot(tester, '26_shop_profile');
+    router(tester).pop();
+    await settle(tester);
+
+    await tester.tap(find.byTooltip('Add'));
     await shot(tester, '08_quick_add');
   });
 
   shotTest('home (Normal style comparison)', (tester) async {
     await pumpApp(tester, onboarded: true, uiStyle: UiStyle.normal);
     await shot(tester, '23_home_normal');
+  });
+
+  shotTest('home (Sunset Silk Liquid Glass preset)', (tester) async {
+    await pumpApp(
+      tester,
+      onboarded: true,
+      bgTheme: AppBgTheme.sunset,
+    );
+    await shot(tester, '25_home_sunset_glass');
+  });
+
+  shotTest('home (Plain Liquid Glass preset)', (tester) async {
+    await pumpApp(
+      tester,
+      onboarded: true,
+      bgTheme: AppBgTheme.plain,
+    );
+    await shot(tester, '27_home_plain_glass');
   });
 
   shotTest('party pages', (tester) async {

@@ -21,4 +21,19 @@ abstract interface class SettingsRepository {
   Future<Result<String?>> readUiStyleCode();
 
   Future<Result<void>> saveUiStyleCode(String styleCode);
+
+  /// The saved background theme preset code (`studio`..`titanium`), or `null`.
+  Future<Result<String?>> readBgThemeCode();
+
+  Future<Result<void>> saveBgThemeCode(String bgThemeCode);
+
+  /// The saved digital bill template (`thermal` / `executive` / `heritage`).
+  Future<Result<String?>> readBillTemplateCode();
+
+  Future<Result<void>> saveBillTemplateCode(String templateCode);
+
+  /// Optional public Shop UPI VPA (e.g. `srilakshmikiran@upi`) for offline QR.
+  Future<Result<String?>> readShopUpiId();
+
+  Future<Result<void>> saveShopUpiId(String? upiId);
 }

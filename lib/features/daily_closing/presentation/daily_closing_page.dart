@@ -13,6 +13,7 @@ import 'package:smart_khata/core/theme/app_haptics.dart';
 import 'package:smart_khata/core/theme/app_icons.dart';
 import 'package:smart_khata/core/theme/app_theme.dart';
 import 'package:smart_khata/core/theme/app_tokens.dart';
+import 'package:smart_khata/core/theme/app_ui_style.dart';
 import 'package:smart_khata/core/widgets/app_buttons.dart';
 import 'package:smart_khata/core/widgets/app_cards.dart';
 import 'package:smart_khata/core/widgets/app_text_fields.dart';
@@ -26,6 +27,8 @@ import 'package:smart_khata/features/cash_book/domain/cash_book.dart';
 import 'package:smart_khata/features/cash_book/presentation/cash_adjustment_sheet.dart';
 import 'package:smart_khata/features/daily_closing/domain/daily_closing.dart';
 import 'package:smart_khata/features/daily_closing/presentation/daily_closing_cubit.dart';
+import 'package:smart_khata/features/daily_closing/presentation/widgets/daily_closing_proof_sheet.dart';
+import 'package:smart_khata/features/shop/domain/shop_repository.dart';
 
 /// WF-050: Daily Cash Closing with Indian currency denomination counter,
 /// expected-vs-counted variance check, immutable revision history, and
@@ -34,11 +37,13 @@ class DailyClosingPage extends StatefulWidget {
   const DailyClosingPage({
     required this.postAdjustment,
     required this.newOperationId,
+    this.shops,
     super.key,
   });
 
   final PostCashAdjustment postAdjustment;
   final String Function() newOperationId;
+  final ShopRepository? shops;
 
   @override
   State<DailyClosingPage> createState() => _DailyClosingPageState();
@@ -75,6 +80,120 @@ class _DailyClosingPageState extends State<DailyClosingPage> {
     }
   }
 
+  Future<String> _resolveShopName(BuildContext context) async {
+    final fallback = context.l10n.appTitle;
+    if (widget.shops == null) return fallback;
+    final res = await widget.shops!.getShop();
+    final name = res.valueOrNull?.profile.name.trim();
+    return (name == null || name.isEmpty) ? fallback : name;
+  }
+
+  Future<void> _openLiveProofSlip(
+    BuildContext context,
+    DailyClosingOverview overview,
+    DailyClosingState state,
+  ) async {
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    final dayLabel = DateFormat.yMMMd(locale).format(
+      DateTime.utc(
+        overview.today.year,
+        overview.today.month,
+        overview.today.day,
+      ),
+    );
+    final shopName = await _resolveShopName(context);
+    if (!context.mounted) return;
+    await showDailyClosingProofSheet(
+      context,
+      shopName: shopName,
+      dateLabel: dayLabel,
+      expectedCash: overview.expectedCash,
+      countedCash: state.countedCash,
+      variance: state.variance,
+      denominations: state.denominations,
+      revisionNumber: overview.latestToday?.revisionNumber,
+      note: state.note.trim().isEmpty ? null : state.note.trim(),
+    );
+  }
+
+  Future<void> _openHistoryProofSlip(
+    BuildContext context,
+    DailyClosingRecord record,
+  ) async {
+    AppHaptics.selection();
+    final shopName = await _resolveShopName(context);
+    if (!context.mounted) return;
+    await showDailyClosingProofSheet(
+      context,
+      shopName: shopName,
+      dateLabel: record.businessDate,
+      expectedCash: record.expectedCash,
+      countedCash: record.countedCash,
+      variance: record.variance,
+      denominations: record.denominations,
+      revisionNumber: record.revisionNumber,
+      note: record.note,
+    );
+  }
+
+  Future<void> _copySlip(
+    BuildContext context,
+    DailyClosingOverview overview,
+    DailyClosingState state,
+  ) async {
+    final l10n = context.l10n;
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    final dayLabel = DateFormat.yMMMd(locale).format(
+      DateTime.utc(
+        overview.today.year,
+        overview.today.month,
+        overview.today.day,
+      ),
+    );
+    final variance = state.variance;
+    final statusLine = variance.isZero
+        ? l10n.dailyCloseVarianceMatched
+        : variance.isPositive
+        ? '${l10n.dailyCloseVarianceExcess} +${MoneyFormatter.format(variance)}'
+        : '${l10n.dailyCloseVarianceShort} −${MoneyFormatter.format(variance.abs())}';
+
+    final buf = StringBuffer()
+      ..writeln('${l10n.appTitle} — ${l10n.zReportTitle}')
+      ..writeln(dayLabel)
+      ..writeln('------------------------------')
+      ..writeln(
+        '${l10n.dailyCloseExpected}: ${MoneyFormatter.format(overview.expectedCash)}',
+      )
+      ..writeln(
+        '${l10n.dailyCloseCounted}: ${MoneyFormatter.format(state.countedCash)}',
+      )
+      ..writeln(statusLine);
+
+    final activeNotes = [
+      for (final d in indianDenominationsRupees)
+        if (state.denominations.countOf(d) > 0)
+          '₹$d × ${state.denominations.countOf(d)} = ${MoneyFormatter.format(state.denominations.lineTotal(d))}',
+    ];
+    if (activeNotes.isNotEmpty) {
+      buf
+        ..writeln()
+        ..writeln(l10n.dailyCloseDenominationsHeading);
+      for (final line in activeNotes) {
+        buf.writeln('• $line');
+      }
+    }
+    if (state.note.trim().isNotEmpty) {
+      buf
+        ..writeln()
+        ..writeln('${l10n.txnNote}: ${state.note.trim()}');
+    }
+
+    AppHaptics.confirm();
+    await Clipboard.setData(ClipboardData(text: buf.toString().trimRight()));
+    if (!context.mounted) return;
+    showSavedMessage(context, l10n.dailyCloseSlipCopied);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -95,8 +214,28 @@ class _DailyClosingPageState extends State<DailyClosingPage> {
         }
       },
       builder: (context, state) {
+        final loadedOverview = state.overview.valueOrNull;
         return AppScaffold(
-          appBar: AppBar(title: Text(l10n.dailyCloseTitle)),
+          appBar: AppBar(
+            title: Text(l10n.dailyCloseTitle),
+            actions: [
+              if (loadedOverview != null) ...[
+                IconButton(
+                  tooltip: l10n.closingShareProof,
+                  icon: const Icon(AppIcons.remind, size: AppSizes.iconSm + 2),
+                  onPressed: () => unawaited(
+                    _openLiveProofSlip(context, loadedOverview, state),
+                  ),
+                ),
+                IconButton(
+                  tooltip: l10n.dailyCloseCopySlip,
+                  icon: const Icon(AppIcons.copy, size: AppSizes.iconSm + 2),
+                  onPressed: () =>
+                      unawaited(_copySlip(context, loadedOverview, state)),
+                ),
+              ],
+            ],
+          ),
           body: switch (state.overview) {
             Loading() => const LoadingView(),
             LoadFailed(:final failure) => ErrorView(
@@ -109,6 +248,8 @@ class _DailyClosingPageState extends State<DailyClosingPage> {
               noteController: _noteController,
               onOpenAdjustment: (variance) =>
                   _openAdjustment(context, overview, variance),
+              onTapHistory: (record) =>
+                  unawaited(_openHistoryProofSlip(context, record)),
             ),
           },
           bottomNavigationBar: state.overview is Loaded<DailyClosingOverview>
@@ -134,12 +275,14 @@ class _LoadedBody extends StatelessWidget {
     required this.state,
     required this.noteController,
     required this.onOpenAdjustment,
+    required this.onTapHistory,
   });
 
   final DailyClosingOverview overview;
   final DailyClosingState state;
   final TextEditingController noteController;
   final ValueChanged<Money> onOpenAdjustment;
+  final ValueChanged<DailyClosingRecord> onTapHistory;
 
   @override
   Widget build(BuildContext context) {
@@ -185,22 +328,39 @@ class _LoadedBody extends StatelessWidget {
           ),
         ],
         const SizedBox(height: AppSpacing.md),
-        Row(
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: AppSpacing.sm,
+          runSpacing: AppSpacing.xs,
           children: [
-            Expanded(
-              child: Text(
-                l10n.dailyCloseDenominationsHeading,
-                style: theme.textTheme.titleMedium,
-              ),
+            Text(
+              l10n.dailyCloseDenominationsHeading,
+              style: theme.textTheme.titleMedium,
             ),
-            if (!state.countedCash.isZero)
-              TextButton(
-                onPressed: () {
-                  AppHaptics.selection();
-                  cubit.clearCounts();
-                },
-                child: Text(l10n.dailyCloseClear),
-              ),
+            Wrap(
+              spacing: AppSpacing.xs,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                if (overview.expectedCash.isPositive &&
+                    state.countedCash != overview.expectedCash)
+                  TextButton(
+                    onPressed: () {
+                      AppHaptics.selection();
+                      cubit.fillExpected();
+                    },
+                    child: Text(l10n.dailyCloseMatchExpected),
+                  ),
+                if (!state.countedCash.isZero)
+                  TextButton(
+                    onPressed: () {
+                      AppHaptics.selection();
+                      cubit.clearCounts();
+                    },
+                    child: Text(l10n.dailyCloseClear),
+                  ),
+              ],
+            ),
           ],
         ),
         const SizedBox(height: AppSpacing.xs),
@@ -217,6 +377,7 @@ class _LoadedBody extends StatelessWidget {
                   lineTotal: state.denominations.lineTotal(rupee),
                   onIncrement: () => cubit.increment(rupee),
                   onDecrement: () => cubit.decrement(rupee),
+                  onStepFive: (delta) => cubit.adjustBy(rupee, delta),
                   onSetCount: (value) => cubit.setCount(rupee, value),
                 ),
               ],
@@ -253,7 +414,10 @@ class _LoadedBody extends StatelessWidget {
               children: [
                 for (final (index, item) in overview.history.indexed) ...[
                   if (index > 0) const Divider(height: 1),
-                  _HistoryRow(record: item),
+                  _HistoryRow(
+                    record: item,
+                    onTap: () => onTapHistory(item),
+                  ),
                 ],
               ],
             ),
@@ -465,15 +629,10 @@ class _DisclaimerBox extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    return Container(
+    return AppCard(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.md,
         vertical: AppSpacing.sm,
-      ),
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerLowest,
-        borderRadius: AppRadius.control,
-        border: Border.all(color: scheme.outlineVariant),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -505,6 +664,7 @@ class _DenominationRow extends StatefulWidget {
     required this.lineTotal,
     required this.onIncrement,
     required this.onDecrement,
+    required this.onStepFive,
     required this.onSetCount,
   });
 
@@ -513,6 +673,7 @@ class _DenominationRow extends StatefulWidget {
   final Money lineTotal;
   final VoidCallback onIncrement;
   final VoidCallback onDecrement;
+  final ValueChanged<int> onStepFive;
   final ValueChanged<int> onSetCount;
 
   @override
@@ -575,6 +736,9 @@ class _DenominationRowState extends State<_DenominationRow> {
       ),
     );
 
+    final isGlass = context.isLiquidGlass;
+    final isLight = theme.brightness == Brightness.light;
+
     final stepper = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -584,6 +748,10 @@ class _DenominationRowState extends State<_DenominationRow> {
           onTap: () {
             AppHaptics.selection();
             widget.onDecrement();
+          },
+          onLongPress: () {
+            AppHaptics.light();
+            widget.onStepFive(-5);
           },
         ),
         const SizedBox(width: AppSpacing.xs),
@@ -607,7 +775,9 @@ class _DenominationRowState extends State<_DenominationRow> {
                 vertical: AppSpacing.xs + 2,
               ),
               filled: true,
-              fillColor: scheme.surfaceContainerLow,
+              fillColor: isGlass
+                  ? Colors.white.withValues(alpha: isLight ? 0.45 : 0.08)
+                  : scheme.surfaceContainerLow,
             ),
             onChanged: (raw) {
               final parsed = int.tryParse(raw) ?? 0;
@@ -622,6 +792,10 @@ class _DenominationRowState extends State<_DenominationRow> {
           onTap: () {
             AppHaptics.selection();
             widget.onIncrement();
+          },
+          onLongPress: () {
+            AppHaptics.light();
+            widget.onStepFive(5);
           },
         ),
       ],
@@ -693,20 +867,31 @@ class _StepButton extends StatelessWidget {
     required this.icon,
     required this.enabled,
     required this.onTap,
+    this.onLongPress,
   });
 
   final IconData icon;
   final bool enabled;
   final VoidCallback onTap;
+  final VoidCallback? onLongPress;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final isGlass = context.isLiquidGlass;
+    final isLight = theme.brightness == Brightness.light;
+    final bg = isGlass
+        ? Colors.white.withValues(
+            alpha: enabled ? (isLight ? 0.56 : 0.12) : (isLight ? 0.24 : 0.05),
+          )
+        : (enabled ? scheme.surfaceContainerHigh : scheme.surfaceContainerLow);
     return Material(
-      color: enabled ? scheme.surfaceContainerHigh : scheme.surfaceContainerLow,
+      color: bg,
       borderRadius: AppRadius.badge,
       child: InkWell(
         onTap: enabled ? onTap : null,
+        onLongPress: enabled ? onLongPress : null,
         borderRadius: AppRadius.badge,
         child: SizedBox(
           width: 32,
@@ -725,9 +910,10 @@ class _StepButton extends StatelessWidget {
 }
 
 class _HistoryRow extends StatelessWidget {
-  const _HistoryRow({required this.record});
+  const _HistoryRow({required this.record, this.onTap});
 
   final DailyClosingRecord record;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -751,73 +937,76 @@ class _HistoryRow extends StatelessWidget {
           '${l10n.dailyCloseVarianceShort} -${MoneyFormatter.format(record.variance.abs())}';
     }
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.lg,
-        vertical: AppSpacing.md,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.xs,
-            children: [
-              Wrap(
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: AppSpacing.sm,
-                children: [
-                  Text(
-                    record.businessDate,
-                    style: theme.textTheme.titleSmall,
-                  ),
-                  Text(
-                    l10n.dailyCloseRevision(record.revisionNumber),
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.md,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.xs,
+              children: [
+                Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: AppSpacing.sm,
+                  children: [
+                    Text(
+                      record.businessDate,
+                      style: theme.textTheme.titleSmall,
                     ),
-                  ),
-                ],
-              ),
-              StatusPill(
-                label: varText,
-                foregroundColor: varColor,
-                backgroundColor: varColor.withValues(alpha: 0.10),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          Wrap(
-            spacing: AppSpacing.lg,
-            runSpacing: AppSpacing.xs,
-            children: [
-              Text(
-                '${l10n.dailyCloseExpected}: ${MoneyFormatter.format(record.expectedCash)}',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: scheme.onSurfaceVariant,
+                    Text(
+                      l10n.dailyCloseRevision(record.revisionNumber),
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-              Text(
-                '${l10n.dailyCloseCounted}: ${MoneyFormatter.format(record.countedCash)}',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: scheme.onSurfaceVariant,
+                StatusPill(
+                  label: varText,
+                  foregroundColor: varColor,
+                  backgroundColor: varColor.withValues(alpha: 0.10),
                 ),
-              ),
-            ],
-          ),
-          if (record.note case final note?) ...[
-            const SizedBox(height: AppSpacing.xxs),
-            Text(
-              note,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: scheme.onSurfaceVariant,
-                fontStyle: FontStyle.italic,
-              ),
+              ],
             ),
+            const SizedBox(height: AppSpacing.xs),
+            Wrap(
+              spacing: AppSpacing.lg,
+              runSpacing: AppSpacing.xs,
+              children: [
+                Text(
+                  '${l10n.dailyCloseExpected}: ${MoneyFormatter.format(record.expectedCash)}',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+                Text(
+                  '${l10n.dailyCloseCounted}: ${MoneyFormatter.format(record.countedCash)}',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+            if (record.note case final note?) ...[
+              const SizedBox(height: AppSpacing.xxs),
+              Text(
+                note,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                  fontStyle: FontStyle.italic,
+                ),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

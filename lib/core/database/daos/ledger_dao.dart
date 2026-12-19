@@ -83,10 +83,27 @@ class MovementDetailRow {
 
 /// Party display identity for a party account.
 class PartyAccountPartyRow {
-  const PartyAccountPartyRow({required this.partyName, required this.role});
+  const PartyAccountPartyRow({
+    required this.partyName,
+    required this.role,
+    this.phone,
+  });
 
   final String partyName;
   final PartyRole role;
+  final String? phone;
+}
+
+class ExpenseDetailSnapshotRow {
+  const ExpenseDetailSnapshotRow({
+    required this.categoryName,
+    this.payee,
+    this.note,
+  });
+
+  final String categoryName;
+  final String? payee;
+  final String? note;
 }
 
 /// Ledger postings: allocations, money movements, detail lookup, and reversals.
@@ -344,11 +361,11 @@ ORDER BY event_id ASC
     ];
   }
 
-  /// Resolves the party's display name and role for [partyAccountId].
+  /// Resolves the party's display name, phone, and role for [partyAccountId].
   Future<PartyAccountPartyRow?> partyForAccount(String partyAccountId) async {
     final row = await customSelect(
       '''
-SELECT p.display_name AS name, pa.role AS role
+SELECT p.display_name AS name, p.primary_phone AS phone, pa.role AS role
 FROM party_accounts pa
 JOIN parties p ON p.id = pa.party_id
 WHERE pa.id = ?1
@@ -360,6 +377,62 @@ WHERE pa.id = ?1
     return PartyAccountPartyRow(
       partyName: row.read<String>('name'),
       role: _roles.fromSql(row.read<String>('role')),
+      phone: row.readNullable<String>('phone'),
+    );
+  }
+
+  /// Exact derived running balance of [accountId] up to and including [entryId]
+  /// in canonical ledger order (`effective_at, recorded_at, entry.id`).
+  Future<int> balanceUpToEntry(
+    String accountId, {
+    required DateTime effectiveAt,
+    required DateTime recordedAt,
+    required String entryId,
+  }) async {
+    final effMs = _instant.toSql(effectiveAt);
+    final recMs = _instant.toSql(recordedAt);
+    final row = await customSelect(
+      '''
+SELECT COALESCE(SUM(e.amount_paise), 0) AS balance
+FROM party_ledger_entries e
+JOIN financial_transactions t ON t.id = e.transaction_id
+WHERE e.party_account_id = ?1
+  AND (
+    t.effective_at < ?2
+    OR (t.effective_at = ?2 AND t.recorded_at < ?3)
+    OR (t.effective_at = ?2 AND t.recorded_at = ?3 AND e.id <= ?4)
+  )
+''',
+      variables: [
+        Variable.withString(accountId),
+        Variable.withInt(effMs),
+        Variable.withInt(recMs),
+        Variable.withString(entryId),
+      ],
+      readsFrom: {partyLedgerEntries, financialTransactions},
+    ).getSingle();
+    return row.read<int>('balance');
+  }
+
+  /// Expense category, payee, and note attached to [transactionId], if any.
+  Future<ExpenseDetailSnapshotRow?> expenseForTransaction(
+    String transactionId,
+  ) async {
+    final row = await customSelect(
+      '''
+SELECT category_name_snapshot AS category_name, payee, note
+FROM expenses
+WHERE transaction_id = ?1
+LIMIT 1
+''',
+      variables: [Variable.withString(transactionId)],
+      readsFrom: {expenses},
+    ).getSingleOrNull();
+    if (row == null) return null;
+    return ExpenseDetailSnapshotRow(
+      categoryName: row.read<String>('category_name'),
+      payee: row.readNullable<String>('payee'),
+      note: row.readNullable<String>('note'),
     );
   }
 

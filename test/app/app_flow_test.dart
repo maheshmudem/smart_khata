@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:smart_khata/app/app.dart';
 import 'package:smart_khata/app/di/injection.dart';
 import 'package:smart_khata/app/localization/locale_cubit.dart';
+import 'package:smart_khata/app/router/app_shell.dart';
 import 'package:smart_khata/core/database/app_database.dart';
 import 'package:smart_khata/core/money/money.dart';
 import 'package:smart_khata/core/widgets/app_buttons.dart';
@@ -68,7 +69,7 @@ void main() {
   Finder field(String label) => find.widgetWithText(TextFormField, label).first;
 
   Finder inBar(String label) => find.descendant(
-    of: find.byType(NavigationBar),
+    of: find.byType(SmartNavBar),
     matching: find.text(label),
   );
 
@@ -79,7 +80,7 @@ void main() {
 
     // WF-001: both languages offered, each in its own script.
     expect(find.text(en.languageTitle), findsOneWidget);
-    expect(find.byType(NavigationBar), findsNothing);
+    expect(find.byType(SmartNavBar), findsNothing);
     await tester.tap(find.text('తెలుగు'));
     await tester.pumpAndSettle();
     expect(find.text(te.languageTitle), findsOneWidget);
@@ -104,7 +105,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(settings.onboardingComplete, isTrue);
-    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(find.byType(SmartNavBar), findsOneWidget);
     expect(find.text('Test Kirana'), findsOneWidget);
     expect(find.text(te.homeEmptyTitle), findsOneWidget);
     expect(
@@ -128,12 +129,12 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text(en.errorSaveFailed), findsOneWidget);
-    expect(find.byType(NavigationBar), findsNothing);
+    expect(find.byType(SmartNavBar), findsNothing);
   });
 
   testWidgets('a returning owner goes straight to Home', (tester) async {
     await pumpSmartKhata(tester, onboarded: true);
-    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(find.byType(SmartNavBar), findsOneWidget);
     expect(find.text('Test Kirana'), findsOneWidget);
     expect(find.text(en.languageTitle), findsNothing);
   });
@@ -168,24 +169,28 @@ void main() {
     tester,
   ) async {
     await pumpSmartKhata(tester, onboarded: true);
-    final bar = find.byType(NavigationBar);
+    final bar = find.byType(SmartNavBar);
 
     await tester.tap(inBar(en.navMore));
     await tester.pumpAndSettle();
-    expect(tester.widget<NavigationBar>(bar).selectedIndex, 4);
+    expect(tester.widget<SmartNavBar>(bar).selectedIndex, 3);
 
-    await tester.tap(inBar(en.navQuickAdd));
+    await tester.tap(find.byTooltip(en.navQuickAdd));
     await tester.pumpAndSettle();
     expect(find.text(en.quickAddTitle), findsOneWidget);
     expect(find.text(en.quickAddGiveCredit), findsOneWidget);
 
     // Choosing Add expense opens the real Expense form; nothing is posted yet.
+    final quickExpense = find.descendant(
+      of: find.byType(BottomSheet),
+      matching: find.text(en.quickAddExpense),
+    );
     await tester.scrollUntilVisible(
-      find.text(en.quickAddExpense),
+      quickExpense,
       200,
       scrollable: find.byType(Scrollable).last,
     );
-    await tester.tap(find.text(en.quickAddExpense));
+    await tester.tap(quickExpense);
     await tester.pumpAndSettle();
     expect(find.text(en.expenseFormTitle), findsOneWidget);
     expect(
@@ -194,7 +199,7 @@ void main() {
     );
     await tester.pageBack();
     await tester.pumpAndSettle();
-    expect(tester.widget<NavigationBar>(bar).selectedIndex, 4);
+    expect(tester.widget<SmartNavBar>(bar).selectedIndex, 3);
   });
 
   testWidgets('give credit, then receive more: balance becomes an advance', (
@@ -219,6 +224,11 @@ void main() {
     expect(find.text(en.reviewTitle), findsOneWidget);
     await tester.tap(find.widgetWithText(FilledButton, en.actionSave));
     await tester.pumpAndSettle();
+    // Instant Post-Save Proof Bill Sheet appears after DB commit!
+    expect(find.text(en.billReadyTitle), findsOneWidget);
+    expect(find.text(en.actionSendWhatsApp), findsOneWidget);
+    await tester.tap(find.text(en.actionDone));
+    await tester.pumpAndSettle();
     expect(
       await database.scalar(
         'SELECT SUM(amount_paise) FROM party_ledger_entries',
@@ -235,6 +245,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(en.entryExcessAdvance('₹200')), findsOneWidget);
     await tester.tap(find.widgetWithText(FilledButton, en.actionSave));
+    await tester.pumpAndSettle();
+    expect(find.text(en.billReadyTitle), findsOneWidget);
+    await tester.tap(find.text(en.actionDone));
     await tester.pumpAndSettle();
 
     expect(
@@ -257,6 +270,13 @@ void main() {
     final settings = await pumpSmartKhata(tester, onboarded: true);
 
     await tester.tap(inBar(en.navMore));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text(en.settingsLanguage),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -120));
     await tester.pumpAndSettle();
     await tester.tap(find.text(en.settingsLanguage));
     await tester.pumpAndSettle();

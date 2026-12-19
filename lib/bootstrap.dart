@@ -12,6 +12,8 @@ import 'package:smart_khata/app/theme/theme_cubit.dart';
 import 'package:smart_khata/core/date_time/shop_time_zone.dart';
 import 'package:smart_khata/core/errors/result.dart';
 import 'package:smart_khata/core/logging/app_logger.dart';
+import 'package:smart_khata/core/theme/app_bg_theme.dart';
+import 'package:smart_khata/core/theme/app_bill_template.dart';
 import 'package:smart_khata/core/theme/app_tokens.dart';
 import 'package:smart_khata/core/theme/app_ui_style.dart';
 import 'package:smart_khata/core/widgets/l10n_extensions.dart';
@@ -62,6 +64,9 @@ Future<void> _start(AppLogger logger) async {
   final onboardingResult = await settings.isOnboardingComplete();
   final themeResult = await settings.readThemeModeCode();
   final uiStyleResult = await settings.readUiStyleCode();
+  final bgThemeResult = await settings.readBgThemeCode();
+  final billStyleResult = await settings.readBillTemplateCode();
+  final shopUpiResult = await settings.readShopUpiId();
   final shopResult = await getIt<ShopRepository>().getShop();
 
   if (localeResult case Ok(value: final savedCode)) {
@@ -80,6 +85,11 @@ Future<void> _start(AppLogger logger) async {
           onboardingComplete: onboardingComplete,
           initialThemeMode: AppThemeModes.resolve(themeResult.valueOrNull),
           initialUiStyle: AppUiStyles.resolve(uiStyleResult.valueOrNull),
+          initialBgTheme: AppBgThemes.resolve(bgThemeResult.valueOrNull),
+          initialBillStyle: AppBillTemplates.fromCode(
+            billStyleResult.valueOrNull,
+          ),
+          initialShopUpiId: shopUpiResult.valueOrNull,
           onAppReset: () => unawaited(_restartAfterReset(logger)),
         ),
       );

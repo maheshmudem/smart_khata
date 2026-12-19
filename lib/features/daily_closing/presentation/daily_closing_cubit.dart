@@ -120,6 +120,23 @@ class DailyClosingCubit extends Cubit<DailyClosingState> {
   void decrement(int rupee) =>
       setCount(rupee, state.denominations.countOf(rupee) - 1);
 
+  /// Steps [rupee] by [delta] (e.g. `+5` / `-5` on long-press), clamped >= 0.
+  void adjustBy(int rupee, int delta) =>
+      setCount(rupee, state.denominations.countOf(rupee) + delta);
+
+  /// Pre-fills the denomination counter with the minimal Indian note breakdown
+  /// matching [DailyClosingState.expectedCash] (UI helper only; Invariant 12).
+  void fillExpected() {
+    if (!state.expectedCash.isPositive) return;
+    emit(
+      state.copyWith(
+        denominations: DenominationBreakdown.forAmount(state.expectedCash),
+        saveStatus: SubmitStatus.idle,
+        clearFailure: true,
+      ),
+    );
+  }
+
   void clearCounts() {
     emit(
       state.copyWith(

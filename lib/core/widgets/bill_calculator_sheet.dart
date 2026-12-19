@@ -11,11 +11,27 @@ import 'package:smart_khata/core/widgets/liquid_glass.dart';
 import 'package:smart_khata/core/widgets/receipt_paper.dart';
 import 'package:smart_khata/core/widgets/tactile_scale.dart';
 
-/// Result returned when the merchant taps "Use ₹X" in [showBillCalculatorSheet].
+/// Destination chosen from the standalone Bill Calculator sheet.
+enum BillCalculatorTarget {
+  /// Use/copy the computed amount only (default for in-form calculator).
+  copyOnly,
+
+  /// Open Give Credit pre-filled with the computed total and breakdown.
+  customerCredit,
+
+  /// Open Add Purchase pre-filled with the computed total and breakdown.
+  supplierPurchase,
+
+  /// Open Add Expense pre-filled with the computed total and breakdown.
+  expense,
+}
+
+/// Result returned when the merchant taps an action in [showBillCalculatorSheet].
 final class BillCalculatorResult {
   const BillCalculatorResult({
     required this.amount,
     this.breakdown,
+    this.target = BillCalculatorTarget.copyOnly,
   });
 
   final Money amount;
@@ -23,6 +39,9 @@ final class BillCalculatorResult {
   /// Human-readable itemized expression (e.g. `120 + 45 × 2`), or `null` if
   /// the owner opted out or entered only a single number.
   final String? breakdown;
+
+  /// Where to route the calculated bill (defaults to [BillCalculatorTarget.copyOnly]).
+  final BillCalculatorTarget target;
 }
 
 /// Pure integer-paise expression evaluator for the counter bill calculator.
@@ -104,24 +123,37 @@ abstract final class BillCalculatorEngine {
 }
 
 /// Opens a fast, offline, integer-paise counter bill calculator sheet.
+///
+/// When [showDirectActions] is true (standalone counter mode), also renders
+/// 1-tap handoff pills to start Give Credit, Add Purchase, or Add Expense
+/// directly with the computed total and itemized breakdown pre-filled.
 Future<BillCalculatorResult?> showBillCalculatorSheet(
   BuildContext context, {
   Money? initialAmount,
+  bool showDirectActions = false,
 }) {
   return showModalBottomSheet<BillCalculatorResult>(
     context: context,
+    useRootNavigator: true,
     isScrollControlled: true,
     useSafeArea: true,
     builder: (_) => GlassSheetFrame(
-      child: _BillCalculatorSheet(initialAmount: initialAmount),
+      child: _BillCalculatorSheet(
+        initialAmount: initialAmount,
+        showDirectActions: showDirectActions,
+      ),
     ),
   );
 }
 
 class _BillCalculatorSheet extends StatefulWidget {
-  const _BillCalculatorSheet({this.initialAmount});
+  const _BillCalculatorSheet({
+    this.initialAmount,
+    this.showDirectActions = false,
+  });
 
   final Money? initialAmount;
+  final bool showDirectActions;
 
   @override
   State<_BillCalculatorSheet> createState() => _BillCalculatorSheetState();
@@ -198,7 +230,7 @@ class _BillCalculatorSheetState extends State<_BillCalculatorSheet> {
     setState(() => _expr = '');
   }
 
-  void _apply() {
+  void _apply([BillCalculatorTarget target = BillCalculatorTarget.copyOnly]) {
     final total = _total;
     if (!total.isPositive) return;
     AppHaptics.confirm();
@@ -209,6 +241,7 @@ class _BillCalculatorSheetState extends State<_BillCalculatorSheet> {
         breakdown: _includeBreakdown && _hasOperators && cleanExpr.isNotEmpty
             ? cleanExpr
             : null,
+        target: target,
       ),
     );
   }
@@ -332,6 +365,37 @@ class _BillCalculatorSheetState extends State<_BillCalculatorSheet> {
                 onClear: _clear,
               ),
               const SizedBox(height: AppSpacing.md),
+              if (widget.showDirectActions) ...[
+                Wrap(
+                  spacing: AppSpacing.xs + 2,
+                  runSpacing: AppSpacing.xs + 2,
+                  children: [
+                    _DirectHandoffChip(
+                      icon: AppIcons.creditGiven,
+                      label: l10n.actionGiveCredit,
+                      tint: scheme.primary,
+                      enabled: canUse,
+                      onTap: () => _apply(BillCalculatorTarget.customerCredit),
+                    ),
+                    _DirectHandoffChip(
+                      icon: AppIcons.supplierPurchase,
+                      label: l10n.actionAddPurchase,
+                      tint: scheme.secondary,
+                      enabled: canUse,
+                      onTap: () =>
+                          _apply(BillCalculatorTarget.supplierPurchase),
+                    ),
+                    _DirectHandoffChip(
+                      icon: AppIcons.expense,
+                      label: l10n.quickAddExpense,
+                      tint: scheme.error,
+                      enabled: canUse,
+                      onTap: () => _apply(BillCalculatorTarget.expense),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.sm),
+              ],
               AppPrimaryButton(
                 label: l10n.calculatorUseAmount(
                   MoneyFormatter.format(canUse ? total : Money.zero),
@@ -449,6 +513,53 @@ class _KeypadGrid extends StatelessWidget {
           ),
         ],
       ],
+    );
+  }
+}
+
+class _DirectHandoffChip extends StatelessWidget {
+  const _DirectHandoffChip({
+    required this.icon,
+    required this.label,
+    required this.tint,
+    required this.enabled,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final Color tint;
+  final bool enabled;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final effectiveTint = enabled
+        ? tint
+        : theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.45);
+    return GlassPill(
+      onTap: enabled ? onTap : null,
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.sm + 2,
+        vertical: AppSpacing.xs + 2,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 15, color: effectiveTint),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: theme.textTheme.labelMedium?.copyWith(
+              color: enabled
+                  ? theme.colorScheme.onSurface
+                  : theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.55),
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

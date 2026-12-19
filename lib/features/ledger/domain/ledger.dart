@@ -101,9 +101,19 @@ final class TransactionDetail extends Equatable {
     required this.movements,
     this.partyName,
     this.partyRole,
+    this.partyPhone,
     this.signedLedgerAmount,
+    this.balanceBefore,
+    this.balanceAfter,
     this.dueAt,
     this.description,
+    this.referenceNumber,
+    this.expenseCategoryName,
+    this.expensePayee,
+    this.shopName = '',
+    this.shopOwner,
+    this.shopPhone,
+    this.shopLocality,
     this.reversalOfTransactionId,
     this.reversedByTransactionId,
     this.allocations = TransactionAllocationSummary.empty,
@@ -119,9 +129,19 @@ final class TransactionDetail extends Equatable {
   final List<TransactionMovementInfo> movements;
   final String? partyName;
   final PartyRole? partyRole;
+  final String? partyPhone;
   final Money? signedLedgerAmount;
+  final Money? balanceBefore;
+  final Money? balanceAfter;
   final DateTime? dueAt;
   final String? description;
+  final String? referenceNumber;
+  final String? expenseCategoryName;
+  final String? expensePayee;
+  final String shopName;
+  final String? shopOwner;
+  final String? shopPhone;
+  final String? shopLocality;
   final String? reversalOfTransactionId;
   final String? reversedByTransactionId;
   final TransactionAllocationSummary allocations;
@@ -131,6 +151,26 @@ final class TransactionDetail extends Equatable {
       reversalOfTransactionId != null;
 
   bool get canReverse => !isReversed && !isReversal;
+
+  /// Short human-readable voucher code (`SK-YYMMDD-XXXX`) derived
+  /// deterministically from [businessDate] and [transactionId].
+  String get voucherCode {
+    final compactDate = businessDate.replaceAll('-', '');
+    final yyMmDd = compactDate.length >= 8
+        ? compactDate.substring(2, 8)
+        : compactDate;
+    final cleaned = transactionId
+        .replaceAll(RegExp('[^A-Za-z0-9]'), '')
+        .toUpperCase();
+    final suffix = cleaned.length >= 4
+        ? cleaned.substring(cleaned.length - 4)
+        : cleaned.padLeft(4, '0');
+    return 'SK-$yyMmDd-$suffix';
+  }
+
+  /// Primary payment method when money moved, or `null` for non-cash credit.
+  PaymentMethod? get primaryMethod =>
+      movements.isEmpty ? null : movements.first.method;
 
   @override
   List<Object?> get props => [
@@ -144,9 +184,19 @@ final class TransactionDetail extends Equatable {
     movements,
     partyName,
     partyRole,
+    partyPhone,
     signedLedgerAmount,
+    balanceBefore,
+    balanceAfter,
     dueAt,
     description,
+    referenceNumber,
+    expenseCategoryName,
+    expensePayee,
+    shopName,
+    shopOwner,
+    shopPhone,
+    shopLocality,
     reversalOfTransactionId,
     reversedByTransactionId,
     allocations,
@@ -162,7 +212,9 @@ final class EntryPosting extends Equatable {
     required this.operationId,
     this.method,
     this.dueAt,
+    this.effectiveAt,
     this.description,
+    this.referenceNumber,
   });
 
   final String accountId;
@@ -177,7 +229,13 @@ final class EntryPosting extends Equatable {
 
   /// Optional due date for a charge (FR-LED-005).
   final DateTime? dueAt;
+
+  /// Optional effective timestamp (defaults to clock now when omitted).
+  final DateTime? effectiveAt;
   final String? description;
+
+  /// Optional UTR / UPI transaction reference or bill slip number.
+  final String? referenceNumber;
 
   /// The signed ledger effect.
   Money get signedAmount => type.isCharge ? amount : -amount;
@@ -190,19 +248,24 @@ final class EntryPosting extends Equatable {
     operationId,
     method,
     dueAt,
+    effectiveAt,
     description,
+    referenceNumber,
   ];
 }
 
-/// What a committed entry did, for the success message.
+/// What a committed entry did, for the success message and post-save bill.
 final class PostedEntry extends Equatable {
-  const PostedEntry({required this.balanceAfter});
+  const PostedEntry({required this.balanceAfter, this.transactionId = ''});
 
   /// The account balance after the commit (ADR-016 sign).
   final Money balanceAfter;
 
+  /// Committed `financial_transactions.id`, used to render the proof bill.
+  final String transactionId;
+
   @override
-  List<Object?> get props => [balanceAfter];
+  List<Object?> get props => [balanceAfter, transactionId];
 }
 
 /// Command to reverse a previously posted financial transaction (SK-0408).
@@ -257,6 +320,7 @@ final class PostEntryCommand extends Equatable {
     this.method,
     this.dueAt,
     this.description = '',
+    this.referenceNumber = '',
   });
 
   final EntryType type;
@@ -272,6 +336,7 @@ final class PostEntryCommand extends Equatable {
   final PaymentMethod? method;
   final DateTime? dueAt;
   final String description;
+  final String referenceNumber;
 
   @override
   List<Object?> get props => [
@@ -282,6 +347,7 @@ final class PostEntryCommand extends Equatable {
     method,
     dueAt,
     description,
+    referenceNumber,
   ];
 }
 
@@ -307,6 +373,7 @@ final class PostEntry {
     if (errors.isNotEmpty) return Err(ValidationFailure(errors));
 
     final description = command.description.trim();
+    final ref = command.referenceNumber.trim();
     return _ledger.post(
       EntryPosting(
         accountId: accountId!,
@@ -316,6 +383,7 @@ final class PostEntry {
         method: method,
         dueAt: command.type.isCharge ? command.dueAt : null,
         description: description.isEmpty ? null : description,
+        referenceNumber: ref.isEmpty ? null : ref,
       ),
     );
   }

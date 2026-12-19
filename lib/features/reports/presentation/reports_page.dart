@@ -1,14 +1,18 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:smart_khata/app/router/app_routes.dart';
 import 'package:smart_khata/core/domain/ledger_enums.dart';
 import 'package:smart_khata/core/errors/load_state.dart';
+import 'package:smart_khata/core/errors/result.dart';
 import 'package:smart_khata/core/money/money.dart';
 import 'package:smart_khata/core/money/money_formatter.dart';
+import 'package:smart_khata/core/platform/share_service.dart';
 import 'package:smart_khata/core/theme/app_colors.dart';
 import 'package:smart_khata/core/theme/app_haptics.dart';
 import 'package:smart_khata/core/theme/app_icons.dart';
@@ -16,10 +20,14 @@ import 'package:smart_khata/core/theme/app_theme.dart';
 import 'package:smart_khata/core/theme/app_tokens.dart';
 import 'package:smart_khata/core/theme/app_ui_style.dart';
 import 'package:smart_khata/core/widgets/app_cards.dart';
+import 'package:smart_khata/core/widgets/dialogs.dart';
 import 'package:smart_khata/core/widgets/l10n_extensions.dart';
 import 'package:smart_khata/core/widgets/liquid_glass.dart';
 import 'package:smart_khata/core/widgets/money_text.dart';
+import 'package:smart_khata/core/widgets/motion.dart';
 import 'package:smart_khata/core/widgets/state_views.dart';
+import 'package:smart_khata/features/backup/domain/backup_vault.dart';
+import 'package:smart_khata/features/dashboard/presentation/widgets/shop_share_formatter.dart';
 import 'package:smart_khata/features/reports/domain/reports.dart';
 import 'package:smart_khata/features/reports/presentation/reports_cubit.dart';
 
@@ -27,7 +35,180 @@ import 'package:smart_khata/features/reports/presentation/reports_cubit.dart';
 /// advances (never netted), Charge-Level Aging buckets with drill-down, and
 /// Expense category breakdown. Never computes or displays "Profit" (Rule 13).
 class ReportsPage extends StatelessWidget {
-  const ReportsPage({super.key});
+  const ReportsPage({this.vault, super.key});
+
+  /// Optional vault repository enabling 1-tap Accountant CSV export.
+  final BackupVaultRepository? vault;
+
+  Future<void> _exportCsv(BuildContext context) async {
+    final repo = vault;
+    if (repo == null) return;
+    AppHaptics.confirm();
+    final res = await repo.buildAccountantCsv();
+    if (!context.mounted) return;
+    final l10n = context.l10n;
+    switch (res) {
+      case Err(:final failure):
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.failureMessage(failure))),
+        );
+      case Ok(value: final file):
+        if (file.rowCount == 0) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(l10n.vaultCsvEmpty)),
+          );
+          return;
+        }
+        final saved = await PlatformShareService.saveDownloadFile(
+          bytes: file.bytes,
+          fileName: file.fileName,
+          mimeType: 'text/csv',
+        );
+        if (!context.mounted) return;
+        if (saved) {
+          showSavedMessage(context, l10n.vaultCsvSaved(file.rowCount));
+        } else {
+          await PlatformShareService.shareFile(
+            bytes: file.bytes,
+            fileName: file.fileName,
+            mimeType: 'text/csv',
+            text: l10n.vaultActionExportCsv,
+          );
+          if (context.mounted) {
+            showSavedMessage(context, l10n.shareSheetOpened);
+          }
+        }
+    }
+  }
+
+  Future<void> _copyReport(
+    BuildContext context,
+    ReportsState state,
+    ReportsSnapshot snapshot, {
+    bool share = false,
+  }) async {
+    final l10n = context.l10n;
+    final periodLabel = switch (state.period) {
+      ReportPeriod.today => l10n.reportsPeriodToday,
+      ReportPeriod.last7Days => l10n.reportsPeriod7d,
+      ReportPeriod.last30Days => l10n.reportsPeriod30d,
+      ReportPeriod.thisMonth => l10n.reportsPeriodThisMonth,
+      ReportPeriod.all => l10n.reportsPeriodAll,
+    };
+
+    final buf = StringBuffer()
+      ..writeln('${l10n.appTitle} — ${l10n.reportsTitle}');
+
+    switch (state.tab) {
+      case ReportsTab.overview:
+        buf
+          ..writeln('${l10n.reportsTabOverview} ($periodLabel)')
+          ..writeln('------------------------------')
+          ..writeln(
+            '${l10n.reportsCreditGiven}: ${MoneyFormatter.format(snapshot.creditGiven)}',
+          )
+          ..writeln(
+            '${l10n.reportsCollected}: ${MoneyFormatter.format(snapshot.customerCollections)}',
+          )
+          ..writeln(
+            '${l10n.reportsPurchases}: ${MoneyFormatter.format(snapshot.supplierPurchases)}',
+          )
+          ..writeln(
+            '${l10n.reportsPaid}: ${MoneyFormatter.format(snapshot.supplierPayments)}',
+          )
+          ..writeln(
+            '${l10n.reportsShopExpenses}: ${MoneyFormatter.format(snapshot.totalExpenses)}',
+          );
+      case ReportsTab.outstanding:
+        final isCustomer = state.role == PartyRole.customer;
+        final dues = isCustomer ? snapshot.customerDues : snapshot.supplierDues;
+        final advances = isCustomer
+            ? snapshot.customerAdvances
+            : snapshot.supplierAdvances;
+        final totalDue = isCustomer
+            ? snapshot.totalCustomerDue
+            : snapshot.totalSupplierDue;
+        final totalAdv = isCustomer
+            ? snapshot.totalCustomerAdvance
+            : snapshot.totalSupplierAdvance;
+        buf
+          ..writeln(
+            '${l10n.reportsTabOutstanding} (${l10n.roleLabel(state.role)})',
+          )
+          ..writeln('------------------------------')
+          ..writeln(
+            '${isCustomer ? l10n.reportsCustomerDuesHeading : l10n.reportsSupplierDuesHeading}: ${MoneyFormatter.format(totalDue)}',
+          );
+        for (final item in dues.take(8)) {
+          buf.writeln(
+            '• ${item.partyName}: ${MoneyFormatter.format(item.balance.abs())}',
+          );
+        }
+        if (advances.isNotEmpty) {
+          buf
+            ..writeln()
+            ..writeln(
+              '${isCustomer ? l10n.reportsCustomerAdvancesHeading : l10n.reportsSupplierAdvancesHeading}: ${MoneyFormatter.format(totalAdv)}',
+            );
+          for (final item in advances.take(5)) {
+            buf.writeln(
+              '• ${item.partyName}: ${MoneyFormatter.format(item.balance.abs())}',
+            );
+          }
+        }
+      case ReportsTab.aging:
+        final buckets = state.role == PartyRole.customer
+            ? snapshot.customerAging
+            : snapshot.supplierAging;
+        buf
+          ..writeln('${l10n.reportsTabAging} (${l10n.roleLabel(state.role)})')
+          ..writeln('------------------------------');
+        for (final b in buckets) {
+          final label = switch (b.kind) {
+            AgingBucketKind.current0To7 => l10n.reportsAgingBucket0To7,
+            AgingBucketKind.days8To15 => l10n.reportsAgingBucket8To15,
+            AgingBucketKind.days16To30 => l10n.reportsAgingBucket16To30,
+            AgingBucketKind.over30Days => l10n.reportsAgingBucketOver30,
+          };
+          buf.writeln(
+            '• $label: ${MoneyFormatter.format(b.total)} (${l10n.reportsAgingChargesCount(b.chargeCount)})',
+          );
+        }
+      case ReportsTab.expenses:
+        buf
+          ..writeln('${l10n.reportsShopExpenses} ($periodLabel)')
+          ..writeln('------------------------------')
+          ..writeln(
+            '${l10n.reportsShopExpenses}: ${MoneyFormatter.format(snapshot.totalExpenses)}',
+          );
+        for (final cat in snapshot.expenseCategories) {
+          buf.writeln(
+            '• ${cat.categoryName}: ${MoneyFormatter.format(cat.total)}',
+          );
+        }
+    }
+
+    AppHaptics.confirm();
+    final text = buf.toString().trimRight();
+    await Clipboard.setData(ClipboardData(text: text));
+    if (share) {
+      final outcome = await PlatformShareService.shareText(
+        text: text,
+        preferWhatsApp: true,
+      );
+      if (!context.mounted) return;
+      if (outcome == ShareOutcome.whatsappOpened) {
+        showSavedMessage(context, l10n.shareOpeningWhatsApp);
+        return;
+      }
+      if (outcome == ShareOutcome.chooserOpened) {
+        showSavedMessage(context, l10n.shareSheetOpened);
+        return;
+      }
+    }
+    if (!context.mounted) return;
+    showSavedMessage(context, l10n.reportsSummaryCopied);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -36,10 +217,35 @@ class ReportsPage extends StatelessWidget {
 
     return BlocBuilder<ReportsCubit, ReportsState>(
       builder: (context, state) {
+        final loadedSnapshot = state.snapshot.valueOrNull;
         return AppScaffold(
           appBar: AppBar(
             title: Text(l10n.reportsTitle),
             actions: [
+              if (loadedSnapshot != null) ...[
+                if (vault != null)
+                  IconButton(
+                    tooltip: l10n.vaultActionExportCsv,
+                    onPressed: () => unawaited(_exportCsv(context)),
+                    icon: const Icon(
+                      AppIcons.spreadsheet,
+                      size: AppSizes.iconSm + 2,
+                    ),
+                  ),
+                IconButton(
+                  tooltip: l10n.reportsShareSummary,
+                  onPressed: () => unawaited(
+                    _copyReport(context, state, loadedSnapshot, share: true),
+                  ),
+                  icon: const Icon(AppIcons.remind, size: AppSizes.iconSm + 2),
+                ),
+                IconButton(
+                  tooltip: l10n.reportsCopySummary,
+                  onPressed: () =>
+                      unawaited(_copyReport(context, state, loadedSnapshot)),
+                  icon: const Icon(AppIcons.copy, size: AppSizes.iconSm + 2),
+                ),
+              ],
               IconButton(
                 tooltip: l10n.navCashBook,
                 onPressed: () {
@@ -199,12 +405,6 @@ class _TabStrip extends StatelessWidget {
       );
     }
 
-    final tabRow = Row(
-      children: [
-        for (final (tab, label) in items) Expanded(child: buildTab(tab, label)),
-      ],
-    );
-
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.lg,
@@ -212,22 +412,15 @@ class _TabStrip extends StatelessWidget {
         AppSpacing.lg,
         AppSpacing.sm,
       ),
-      child: isGlass
-          ? GlassSurface(
-              borderRadius: BorderRadius.circular(AppRadius.pill),
-              padding: const EdgeInsets.all(4),
-              blurSigma: 20,
-              chrome: true,
-              child: tabRow,
-            )
-          : Container(
-              padding: const EdgeInsets.all(3),
-              decoration: BoxDecoration(
-                color: scheme.surfaceContainerHigh.withValues(alpha: 0.7),
-                borderRadius: AppRadius.control,
-              ),
-              child: tabRow,
-            ),
+      child: SlidingGlassSwitch<ReportsTab>(
+        selected: selected,
+        compact: true,
+        onChanged: onSelected,
+        options: [
+          for (final (tab, label) in items)
+            SlidingGlassOption(value: tab, label: label),
+        ],
+      ),
     );
   }
 }
@@ -308,6 +501,13 @@ class _OverviewView extends StatelessWidget {
           secondLabel: l10n.reportsCollected,
           secondAmount: snapshot.customerCollections,
           secondColor: semantic.receivable,
+          rateBadge: snapshot.creditGiven.isPositive
+              ? l10n.reportsCollectionRate(
+                  (snapshot.customerCollections.paise * 100) ~/
+                      snapshot.creditGiven.paise,
+                )
+              : null,
+          rateColor: semantic.receivable,
         ),
         const SizedBox(height: AppSpacing.md),
         _FlowComparisonCard(
@@ -361,7 +561,195 @@ class _OverviewView extends StatelessWidget {
             ],
           ),
         ),
+        if (snapshot.paymentChannels.hasActivity) ...[
+          const SizedBox(height: AppSpacing.md),
+          _PaymentChannelsCard(channels: snapshot.paymentChannels),
+        ],
       ],
+    );
+  }
+}
+
+/// Accountant's Cash vs. Online (UPI & Bank) register card for rapid nightly
+/// reconciliation across the selected report period.
+class _PaymentChannelsCard extends StatelessWidget {
+  const _PaymentChannelsCard({required this.channels});
+
+  final PaymentChannelSummary channels;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final semantic = context.semanticColors;
+
+    Widget channelRow({
+      required String title,
+      required Color accent,
+      required Money cash,
+      required Money upi,
+      required Money bank,
+    }) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 7,
+                height: 7,
+                decoration: BoxDecoration(
+                  color: accent,
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  title,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              Expanded(
+                child: _ChannelPillCell(
+                  icon: AppIcons.cash,
+                  label: l10n.reportsChannelCash,
+                  amount: cash,
+                  tint: semantic.receivable,
+                ),
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: _ChannelPillCell(
+                  icon: AppIcons.upi,
+                  label: l10n.reportsChannelUpi,
+                  amount: upi,
+                  tint: scheme.primary,
+                ),
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: _ChannelPillCell(
+                  icon: AppIcons.bank,
+                  label: l10n.reportsChannelBank,
+                  amount: bank,
+                  tint: scheme.secondary,
+                ),
+              ),
+            ],
+          ),
+        ],
+      );
+    }
+
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(
+                AppIcons.cashBook,
+                size: AppSizes.iconSm,
+                color: scheme.primary,
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Text(
+                  l10n.reportsPaymentSplitTitle,
+                  style: theme.textTheme.titleSmall,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.md),
+          channelRow(
+            title: l10n.reportsMoneyIn,
+            accent: semantic.receivable,
+            cash: channels.cashIn,
+            upi: channels.upiIn,
+            bank: channels.bankIn,
+          ),
+          const SizedBox(height: AppSpacing.md),
+          channelRow(
+            title: l10n.reportsMoneyOut,
+            accent: semantic.payable,
+            cash: channels.cashOut,
+            upi: channels.upiOut,
+            bank: channels.bankOut,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ChannelPillCell extends StatelessWidget {
+  const _ChannelPillCell({
+    required this.icon,
+    required this.label,
+    required this.amount,
+    required this.tint,
+  });
+
+  final IconData icon;
+  final String label;
+  final Money amount;
+  final Color tint;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.onSurface.withValues(
+          alpha: isDark ? 0.08 : 0.04,
+        ),
+        borderRadius: AppRadius.control,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, size: 12, color: tint),
+              const SizedBox(width: 4),
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 3),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              MoneyFormatter.format(amount),
+              style: AppTheme.amountStyle(
+                theme.textTheme.labelLarge,
+              )?.copyWith(fontWeight: FontWeight.w700),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -377,6 +765,8 @@ class _FlowComparisonCard extends StatelessWidget {
     required this.secondLabel,
     required this.secondAmount,
     required this.secondColor,
+    this.rateBadge,
+    this.rateColor,
   });
 
   final IconData icon;
@@ -388,11 +778,14 @@ class _FlowComparisonCard extends StatelessWidget {
   final String secondLabel;
   final Money secondAmount;
   final Color secondColor;
+  final String? rateBadge;
+  final Color? rateColor;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
     final maxPaise = math.max(
       1,
       math.max(firstAmount.paise.abs(), secondAmount.paise.abs()),
@@ -408,13 +801,42 @@ class _FlowComparisonCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: AppSpacing.xs,
+            runSpacing: 4,
             children: [
-              Icon(icon, size: AppSizes.iconSm, color: accent),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: Text(title, style: theme.textTheme.titleSmall),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(icon, size: AppSizes.iconSm, color: accent),
+                  const SizedBox(width: AppSpacing.sm),
+                  Flexible(
+                    child: Text(title, style: theme.textTheme.titleSmall),
+                  ),
+                ],
               ),
+              if (rateBadge != null && rateColor != null)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: rateColor!.withValues(alpha: isDark ? 0.22 : 0.12),
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
+                  ),
+                  child: Text(
+                    rateBadge!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: rateColor,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
             ],
           ),
           const SizedBox(height: AppSpacing.md),
@@ -480,49 +902,15 @@ class _BarMetricRow extends StatelessWidget {
           ],
         ),
         const SizedBox(height: AppSpacing.xs),
-        SizedBox(
+        AnimatedMetricBar(
+          ratio: ratio,
           height: 8,
-          child: CustomPaint(
-            painter: _SingleBarPainter(
-              ratio: ratio,
-              color: barColor,
-              trackColor: trackColor,
-            ),
-          ),
+          color: barColor,
+          trackColor: trackColor,
         ),
       ],
     );
   }
-}
-
-class _SingleBarPainter extends CustomPainter {
-  const _SingleBarPainter({
-    required this.ratio,
-    required this.color,
-    required this.trackColor,
-  });
-
-  final double ratio;
-  final Color color;
-  final Color trackColor;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final radius = Radius.circular(size.height / 2);
-    final track = RRect.fromRectAndRadius(Offset.zero & size, radius);
-    canvas.drawRRect(track, Paint()..color = trackColor);
-    if (ratio <= 0) return;
-    final fillWidth = (size.width * ratio).clamp(size.height, size.width);
-    final fill = RRect.fromRectAndRadius(
-      Rect.fromLTWH(0, 0, fillWidth, size.height),
-      radius,
-    );
-    canvas.drawRRect(fill, Paint()..color = color);
-  }
-
-  @override
-  bool shouldRepaint(covariant _SingleBarPainter old) =>
-      old.ratio != ratio || old.color != color || old.trackColor != trackColor;
 }
 
 class _RoleSwitcher extends StatelessWidget {
@@ -534,23 +922,21 @@ class _RoleSwitcher extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return SegmentedButton<PartyRole>(
-      showSelectedIcon: false,
-      segments: [
-        ButtonSegment(
+    return SlidingGlassSwitch<PartyRole>(
+      selected: role,
+      onChanged: onChanged,
+      options: [
+        SlidingGlassOption(
           value: PartyRole.customer,
-          label: Text(l10n.roleCustomers),
+          label: l10n.roleCustomers,
+          icon: AppIcons.customer,
         ),
-        ButtonSegment(
+        SlidingGlassOption(
           value: PartyRole.supplier,
-          label: Text(l10n.roleSuppliers),
+          label: l10n.roleSuppliers,
+          icon: AppIcons.supplier,
         ),
       ],
-      selected: {role},
-      onSelectionChanged: (set) {
-        AppHaptics.selection();
-        onChanged(set.first);
-      },
     );
   }
 }
@@ -910,7 +1296,7 @@ class _StackedAgingPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _StackedAgingPainter old) =>
-      old.segments != segments || old.trackColor != trackColor;
+      !listEquals(old.segments, segments) || old.trackColor != trackColor;
 }
 
 class _AgingBucketCard extends StatelessWidget {
@@ -951,12 +1337,12 @@ class _AgingBucketCard extends StatelessWidget {
                 children: [
                   Container(
                     width: 10,
-                    height: 34,
+                    height: 10,
                     decoration: BoxDecoration(
                       color: bucket.chargeCount == 0
                           ? scheme.outlineVariant
                           : color,
-                      borderRadius: BorderRadius.circular(AppRadius.pill),
+                      shape: BoxShape.circle,
                     ),
                   ),
                   const SizedBox(width: AppSpacing.md),
@@ -1046,17 +1432,49 @@ class _AgingBucketCard extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: AppSpacing.sm),
-                      Text(
-                        MoneyFormatter.format(charge.openAmount),
-                        style: AppTheme.amountStyle(
-                          theme.textTheme.titleSmall,
-                        )?.copyWith(color: scheme.onSurface),
-                      ),
-                      const SizedBox(width: AppSpacing.xs),
-                      Icon(
-                        AppIcons.chevronRight,
-                        size: AppSizes.iconXs,
-                        color: scheme.onSurfaceVariant,
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text(
+                            MoneyFormatter.format(charge.openAmount),
+                            style: AppTheme.amountStyle(
+                              theme.textTheme.titleSmall,
+                            )?.copyWith(color: scheme.onSurface),
+                          ),
+                          const SizedBox(height: 4),
+                          GlassPill(
+                            onTap: () => unawaited(
+                              ShopShareFormatter.copyPaymentReminder(
+                                context,
+                                partyName: charge.partyName,
+                                shopName: l10n.appTitle,
+                                amount: charge.openAmount,
+                              ),
+                            ),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 3,
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  AppIcons.remind,
+                                  size: 11,
+                                  color: scheme.primary,
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  l10n.homeActionRemind,
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    color: scheme.primary,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
@@ -1114,7 +1532,14 @@ class _ExpensesView extends StatelessWidget {
                   ),
                 ],
               ),
-              FilledButton.tonalIcon(
+              FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(0, 40),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md,
+                    vertical: AppSpacing.xs + 2,
+                  ),
+                ),
                 onPressed: () {
                   AppHaptics.selection();
                   unawaited(context.push(AppRoutes.expenseNew));
@@ -1209,16 +1634,13 @@ class _ExpensesView extends StatelessWidget {
                                   const SizedBox(
                                     height: AppSpacing.xs + AppSpacing.xxs,
                                   ),
-                                  SizedBox(
-                                    height: 7,
-                                    child: CustomPaint(
-                                      painter: _SingleBarPainter(
-                                        ratio: (cat.total.paise / totalPaise)
-                                            .clamp(0.04, 1.0),
-                                        color: catTint,
-                                        trackColor: scheme.surfaceContainerHigh,
-                                      ),
+                                  AnimatedMetricBar(
+                                    ratio: (cat.total.paise / totalPaise).clamp(
+                                      0.04,
+                                      1.0,
                                     ),
+                                    color: catTint,
+                                    trackColor: scheme.surfaceContainerHigh,
                                   ),
                                 ],
                               ),

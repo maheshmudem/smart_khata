@@ -1276,4 +1276,739 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sampleDataLoading => 'Setting up sample shop…';
+
+  @override
+  String get settingsThemeStudio => 'Theme & appearance';
+
+  @override
+  String get settingsBackground => 'Background';
+
+  @override
+  String get bgThemeStudio => 'Studio';
+
+  @override
+  String get bgThemePlain => 'Plain';
+
+  @override
+  String get bgThemeOcean => 'Ocean';
+
+  @override
+  String get bgThemeEmerald => 'Emerald';
+
+  @override
+  String get bgThemeSunset => 'Sunset';
+
+  @override
+  String get bgThemeIris => 'Iris';
+
+  @override
+  String get bgThemeTitanium => 'Titanium';
+
+  @override
+  String get actionEditProfile => 'Edit';
+
+  @override
+  String get badgeOfflineOnly => 'Offline';
+
+  @override
+  String get shopPreviewLabel => 'Shop card preview';
+
+  @override
+  String get shopPreviewPlaceholder => 'Your shop name';
+
+  @override
+  String get actionCopyStatement => 'Copy statement';
+
+  @override
+  String get statementCopied =>
+      'Account statement copied — paste into WhatsApp or SMS.';
+
+  @override
+  String statementHeader(String partyName) {
+    return '$partyName — Account statement';
+  }
+
+  @override
+  String statementBalanceLine(String amount, String direction) {
+    return 'Current balance: $amount ($direction)';
+  }
+
+  @override
+  String get statementRecentHeading => 'Recent entries:';
+
+  @override
+  String get actionCopyShopCard => 'Copy card';
+
+  @override
+  String get shopCardCopied => 'Shop card copied — paste into WhatsApp or SMS.';
+
+  @override
+  String profileDetailsProgress(int filled, int total) {
+    return '$filled of $total details';
+  }
+
+  @override
+  String get profileSectionIdentity => 'Shop identity';
+
+  @override
+  String get spotlightTitle => 'Quick search';
+
+  @override
+  String get spotlightSearchHint => 'Search customers or suppliers…';
+
+  @override
+  String get spotlightTooltip => 'Search parties';
+
+  @override
+  String get spotlightNoMatches => 'No matching customer or supplier';
+
+  @override
+  String get spotlightEmpty =>
+      'Add your first customer or supplier to search here.';
+
+  @override
+  String get quickAddCalculatorHint => 'Total up items at the counter';
+
+  @override
+  String get calculatorCopyTotal => 'Copy total';
+
+  @override
+  String get calculatorCopied => 'Bill total copied — paste anywhere.';
+
+  @override
+  String get dailyCloseMatchExpected => 'Match expected';
+
+  @override
+  String get dailyCloseCopySlip => 'Copy cash slip';
+
+  @override
+  String get dailyCloseSlipCopied =>
+      'Day-end cash slip copied — paste into WhatsApp or SMS.';
+
+  @override
+  String get reportsCopySummary => 'Copy report';
+
+  @override
+  String get reportsSummaryCopied =>
+      'Report summary copied — paste into WhatsApp or SMS.';
+
+  @override
+  String get quickNoteGroceries => 'Groceries';
+
+  @override
+  String get quickNoteRiceDal => 'Rice & dal';
+
+  @override
+  String get quickNoteOilSpices => 'Oil & spices';
+
+  @override
+  String get quickNoteMonthlyRation => 'Monthly ration';
+
+  @override
+  String get quickNoteCounterCash => 'Counter cash';
+
+  @override
+  String get quickNoteUpiPayment => 'UPI payment';
+
+  @override
+  String get quickNotePartPayment => 'Part payment';
+
+  @override
+  String get quickNoteFullSettlement => 'Full settlement';
+
+  @override
+  String get quickNoteWholesaleStock => 'Wholesale stock';
+
+  @override
+  String get quickNoteBeverages => 'Beverages & snacks';
+
+  @override
+  String get quickNoteBankTransfer => 'Bank transfer';
+
+  @override
+  String get homeReceiptAction => 'Receipt';
+
+  @override
+  String homeTodayCollectedPct(int percent) {
+    return '$percent% collected today';
+  }
+
+  @override
+  String get homeDrawerTallied => 'Tallied';
+
+  @override
+  String homeDrawerShort(String amount) {
+    return 'Short $amount';
+  }
+
+  @override
+  String homeDrawerExcess(String amount) {
+    return 'Excess $amount';
+  }
+
+  @override
+  String get homeDrawerNotClosed => 'Close cash';
+
+  @override
+  String get homeNeedsAttention => 'Needs attention';
+
+  @override
+  String homeAttentionCount(int count) {
+    return '$count items';
+  }
+
+  @override
+  String homeAlertOverdueDays(int days) {
+    return '${days}d overdue';
+  }
+
+  @override
+  String get homeAlertDueToday => 'Due today';
+
+  @override
+  String homeAlertDueInDays(int days) {
+    return 'Due in ${days}d';
+  }
+
+  @override
+  String homeAlertCreditLimitUsed(int percent) {
+    return '$percent% of limit';
+  }
+
+  @override
+  String homeAlertBillsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count bills',
+      one: '1 bill',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get homeActionRemind => 'Remind';
+
+  @override
+  String get homeActionCollect => 'Collect';
+
+  @override
+  String get homeActionPayNow => 'Pay now';
+
+  @override
+  String get homeActionOpenKhata => 'Open Khata';
+
+  @override
+  String get homePulseTitle => '7-day pulse';
+
+  @override
+  String get homePulseCreditAndCollected => 'Credit & collected';
+
+  @override
+  String get homePulseExpenses => 'Expenses';
+
+  @override
+  String get homePulseCopyBrief => 'Copy brief';
+
+  @override
+  String get homeDailyBriefCopied =>
+      'Daily shop brief copied — paste into WhatsApp or SMS.';
+
+  @override
+  String get homeFilterAll => 'All';
+
+  @override
+  String get homeFilterCredit => 'Credit';
+
+  @override
+  String get homeFilterPayments => 'Payments';
+
+  @override
+  String get homeFilterPurchases => 'Purchases';
+
+  @override
+  String get homeFilterExpenses => 'Expenses';
+
+  @override
+  String get homeFilterEmpty => 'No matching recent entries';
+
+  @override
+  String homeHeroPartiesDue(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count parties due',
+      one: '1 party due',
+      zero: 'All clear',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get homeHeroCashLabel => 'Cash';
+
+  @override
+  String get homeHeroBankLabel => 'Bank & UPI';
+
+  @override
+  String homeBriefHeader(String shopName, String date) {
+    return '$shopName — Daily summary ($date)';
+  }
+
+  @override
+  String homeBriefTodayLine(String credit, String collected, String expenses) {
+    return 'Today: Credit $credit | Collected $collected | Expenses $expenses';
+  }
+
+  @override
+  String homeBriefBalancesLine(String customersOwed, String suppliersOwed) {
+    return 'Customers owe: $customersOwed | Suppliers due: $suppliersOwed';
+  }
+
+  @override
+  String homeBriefDrawerLine(String cash, String bank) {
+    return 'Cash in drawer: $cash | Bank & UPI: $bank';
+  }
+
+  @override
+  String homeBriefOverdueLine(int count, String amount) {
+    return 'Overdue customer bills: $count ($amount)';
+  }
+
+  @override
+  String reportsCollectionRate(int percent) {
+    return '$percent% collected';
+  }
+
+  @override
+  String moreCustomersCount(int count) {
+    return '$count customers';
+  }
+
+  @override
+  String moreSuppliersCount(int count) {
+    return '$count suppliers';
+  }
+
+  @override
+  String get moreActionDailyBrief => 'Daily brief';
+
+  @override
+  String get billStyleTitle => 'Bill template';
+
+  @override
+  String get billStyleThermal => 'Thermal';
+
+  @override
+  String get billStyleExecutive => 'Invoice';
+
+  @override
+  String get billStyleHeritage => 'Khata';
+
+  @override
+  String get billReadyTitle => 'Bill ready to share';
+
+  @override
+  String get billTypeCredit => 'Credit bill';
+
+  @override
+  String get billTypePaymentReceipt => 'Payment receipt';
+
+  @override
+  String get billTypePurchase => 'Purchase voucher';
+
+  @override
+  String get billTypeSupplierPayment => 'Supplier payment slip';
+
+  @override
+  String get billTypeExpense => 'Expense voucher';
+
+  @override
+  String get billTypeOpening => 'Opening balance slip';
+
+  @override
+  String get billTypeReversal => 'Reversal voucher';
+
+  @override
+  String get billVoucherLabel => 'Voucher';
+
+  @override
+  String get billCustomerAccount => 'Customer account';
+
+  @override
+  String get billSupplierAccount => 'Supplier account';
+
+  @override
+  String get billModeCash => 'Paid in cash';
+
+  @override
+  String get billModeUpi => 'Paid online · UPI';
+
+  @override
+  String get billModeBank => 'Paid online · Bank';
+
+  @override
+  String get billModeCredit => 'On credit';
+
+  @override
+  String get billRefLabel => 'Ref / UTR';
+
+  @override
+  String get billRefHintPayment => 'UTR / UPI transaction ID (optional)';
+
+  @override
+  String get billRefHintCharge => 'Bill / slip number (optional)';
+
+  @override
+  String get billPreviousBalance => 'Previous balance';
+
+  @override
+  String get billThisEntry => 'This entry';
+
+  @override
+  String get billClosingBalance => 'Closing balance';
+
+  @override
+  String billSettledBills(int count, String amount) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Settled $count open bills ($amount)',
+      one: 'Settled 1 open bill ($amount)',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get billStampPaidCash => 'PAID · CASH';
+
+  @override
+  String get billStampPaidOnline => 'PAID · ONLINE';
+
+  @override
+  String get billStampCreditDue => 'CREDIT BILL';
+
+  @override
+  String get billStampSettled => 'SETTLED';
+
+  @override
+  String get billStampReversed => 'REVERSED';
+
+  @override
+  String get billItemsHeading => 'Details';
+
+  @override
+  String get billFooterThanks => 'Thank you for your business!';
+
+  @override
+  String get billFooterVerified => 'Recorded locally on Smart Khata';
+
+  @override
+  String billAuthorizedBy(String owner) {
+    return 'Authorized by $owner';
+  }
+
+  @override
+  String get actionSendWhatsApp => 'Send on WhatsApp';
+
+  @override
+  String get actionShareBill => 'Share';
+
+  @override
+  String get actionSaveBillImage => 'Save';
+
+  @override
+  String get actionCopyText => 'Copy text';
+
+  @override
+  String get actionDone => 'Done';
+
+  @override
+  String get actionCall => 'Call';
+
+  @override
+  String get actionShareStatement => 'Share statement';
+
+  @override
+  String get statementCardTitle => 'Account statement';
+
+  @override
+  String get shareOpeningWhatsApp => 'Opening WhatsApp with your bill…';
+
+  @override
+  String get shareSheetOpened => 'Share options opened.';
+
+  @override
+  String get billImageSaved =>
+      'Bill image saved to Photos (Pictures/SmartKhata).';
+
+  @override
+  String get billImageSaveFailed => 'Could not save bill image right now.';
+
+  @override
+  String get reportsPaymentSplitTitle => 'Cash vs. Online register';
+
+  @override
+  String get reportsMoneyIn => 'Money received';
+
+  @override
+  String get reportsMoneyOut => 'Money paid out';
+
+  @override
+  String get reportsChannelCash => 'Cash';
+
+  @override
+  String get reportsChannelUpi => 'UPI';
+
+  @override
+  String get reportsChannelBank => 'Bank';
+
+  @override
+  String get reportsShareSummary => 'Share report';
+
+  @override
+  String get shopUpiIdLabel => 'Shop UPI ID';
+
+  @override
+  String get shopUpiIdHelper =>
+      'Optional (e.g. yourshop@upi). Adds a scan-to-pay QR on unpaid bills & standee.';
+
+  @override
+  String get shopUpiIdInvalid => 'Enter a valid UPI ID like name@bank.';
+
+  @override
+  String get shopUpiQrActiveBadge => 'UPI QR ready on bills & counter standee';
+
+  @override
+  String get upiQrTitle => 'Shop UPI QR';
+
+  @override
+  String get upiQrActionPill => 'UPI QR';
+
+  @override
+  String get upiQrPayPill => 'Pay QR';
+
+  @override
+  String get upiQrScanToPay => 'Scan to pay via UPI';
+
+  @override
+  String upiQrScanToPayAmount(String amount) {
+    return 'Scan to pay $amount via UPI';
+  }
+
+  @override
+  String get upiQrSetPromptTitle => 'Add your shop UPI ID';
+
+  @override
+  String get upiQrSetPromptBody =>
+      'Save your shop UPI ID once to show a counter QR standee and print scan-to-pay codes on unpaid credit bills.';
+
+  @override
+  String get upiQrSetNow => 'Add UPI ID';
+
+  @override
+  String get upiQrAmountHint => 'Custom amount (optional)';
+
+  @override
+  String get upiQrClearAmount => 'Clear';
+
+  @override
+  String get upiQrCopied => 'UPI ID copied.';
+
+  @override
+  String get upiQrRecordPayment => 'Record UPI payment';
+
+  @override
+  String upiQrShareCaption(String shopName, String upiId) {
+    return 'Pay $shopName via UPI ($upiId)';
+  }
+
+  @override
+  String upiQrShareCaptionAmount(String amount, String shopName, String upiId) {
+    return 'Pay $amount to $shopName via UPI ($upiId)';
+  }
+
+  @override
+  String get upiQrSaved => 'UPI QR card saved to Photos (Pictures/SmartKhata).';
+
+  @override
+  String get vaultTitle => 'Backup & export vault';
+
+  @override
+  String get vaultSubtitle => 'Offline backups, verified restore & CSV';
+
+  @override
+  String get vaultHealthNever => 'No backup created yet';
+
+  @override
+  String get vaultHealthNeverHint =>
+      'Create an offline backup file so your ledger stays safe if you change phones.';
+
+  @override
+  String vaultHealthBackedUp(String date) {
+    return 'Last backed up $date';
+  }
+
+  @override
+  String vaultRecordsSummary(int parties, int entries, int closings) {
+    return '$parties parties · $entries entries · $closings closings';
+  }
+
+  @override
+  String get vaultActionBackupNow => 'Back up shop now';
+
+  @override
+  String get vaultActionShareLast => 'Share backup file';
+
+  @override
+  String get vaultActionRestore => 'Restore from backup';
+
+  @override
+  String get vaultActionExportCsv => 'Export CSV for accountant';
+
+  @override
+  String get vaultCsvSubtitle =>
+      'Excel & Tally-ready register with UTRs, modes & exact rupees';
+
+  @override
+  String get vaultHistoryHeading => 'Backup history';
+
+  @override
+  String get vaultHistoryEmpty =>
+      'Your verified local backups will appear here.';
+
+  @override
+  String vaultChecksumTag(String code) {
+    return 'Check $code';
+  }
+
+  @override
+  String vaultBackupSaved(String fileName) {
+    return 'Backup saved to Downloads/SmartKhata ($fileName).';
+  }
+
+  @override
+  String get vaultBackupReadyShare =>
+      'Backup ready — choose where to save or share.';
+
+  @override
+  String vaultCsvSaved(int count) {
+    return 'Accountant CSV saved to Downloads/SmartKhata ($count rows).';
+  }
+
+  @override
+  String get vaultCsvEmpty => 'No entries found to export yet.';
+
+  @override
+  String get vaultRestoreInvalid =>
+      'That file is not a valid Smart Khata backup.';
+
+  @override
+  String get vaultRestorePreviewTitle => 'Restore this shop backup?';
+
+  @override
+  String get vaultRestorePreviewBody =>
+      'This replaces all current data on this phone with the backup below and restarts the app.';
+
+  @override
+  String get vaultRestoreShopLabel => 'Shop in backup';
+
+  @override
+  String get vaultRestoreConfirm => 'Restore backup';
+
+  @override
+  String get vaultRestoreDone => 'Backup restored.';
+
+  @override
+  String get auditTitle => 'Shop audit trail';
+
+  @override
+  String get auditSubtitle => 'Reversals, cash adjustments & ledger log';
+
+  @override
+  String get auditEmptyTitle => 'No audit events yet';
+
+  @override
+  String get auditEmptyBody =>
+      'Reversals, cash adjustments, opening balances, and shop changes are logged here permanently.';
+
+  @override
+  String get auditActionShopCreated => 'Shop created';
+
+  @override
+  String get auditActionShopUpdated => 'Shop profile updated';
+
+  @override
+  String get auditActionPartyCreated => 'Party added';
+
+  @override
+  String get auditActionPartyUpdated => 'Party updated';
+
+  @override
+  String get auditActionPartyArchived => 'Party archived';
+
+  @override
+  String get auditActionPartyReactivated => 'Party reactivated';
+
+  @override
+  String get auditActionOpeningBalance => 'Opening balance posted';
+
+  @override
+  String get auditActionReversed => 'Entry reversed';
+
+  @override
+  String get auditActionCashAdjusted => 'Cash drawer adjusted';
+
+  @override
+  String get auditActionCategoryArchived => 'Expense category archived';
+
+  @override
+  String get auditActionOther => 'Recorded action';
+
+  @override
+  String get searchUniversalHint => 'Search party, UTR, bill no., note or ₹…';
+
+  @override
+  String get searchTabAll => 'All';
+
+  @override
+  String get searchTabParties => 'Parties';
+
+  @override
+  String get searchTabBills => 'Bills & UTRs';
+
+  @override
+  String get searchSectionParties => 'Parties';
+
+  @override
+  String get searchSectionBills => 'Matching bills & payments';
+
+  @override
+  String get searchNoBillsHint =>
+      'Try a UTR number, bill ref (e.g. BILL-104), note, or rupee amount.';
+
+  @override
+  String get closingProofTitle => 'Daily closing slip';
+
+  @override
+  String get closingShareProof => 'Share closing slip';
+
+  @override
+  String get closingStampTallied => 'TALLIED';
+
+  @override
+  String get closingStampShort => 'CASH SHORT';
+
+  @override
+  String get closingStampOver => 'CASH OVER';
+
+  @override
+  String get closingDenominationsHeading => 'Cash count breakdown';
+
+  @override
+  String get closingCoinsLine => 'Coins';
+
+  @override
+  String get closingTapToViewProof =>
+      'Tap any closing to view & share proof slip';
 }

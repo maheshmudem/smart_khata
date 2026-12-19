@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:smart_khata/core/theme/app_bg_theme.dart';
 import 'package:smart_khata/core/theme/app_colors.dart';
 import 'package:smart_khata/core/theme/app_theme.dart';
 import 'package:smart_khata/core/theme/app_ui_style.dart';
@@ -20,83 +21,96 @@ double contrastRatio(Color a, Color b) {
 void main() {
   const aaText = 4.5;
 
-  for (final theme in [AppTheme.light, AppTheme.dark]) {
-    final name = theme.brightness.name;
-    final scheme = theme.colorScheme;
-    final semantic = theme.extension<AppSemanticColors>()!;
+  for (final bgTheme in AppBgTheme.values) {
+    for (final brightness in [Brightness.light, Brightness.dark]) {
+      final theme = AppTheme.forStyle(
+        brightness: brightness,
+        style: UiStyle.normal,
+        bgTheme: bgTheme,
+      );
+      final name = '${brightness.name}/${bgTheme.name}';
+      final scheme = theme.colorScheme;
+      final semantic = theme.extension<AppSemanticColors>()!;
 
-    group('$name theme meets WCAG AA for text', () {
-      final pairs = <String, (Color, Color)>{
-        'onSurface / surface': (scheme.onSurface, scheme.surface),
-        'onSurfaceVariant / surface': (scheme.onSurfaceVariant, scheme.surface),
-        'onPrimary / primary': (scheme.onPrimary, scheme.primary),
-        'primary / surface': (scheme.primary, scheme.surface),
-        'onPrimaryContainer / primaryContainer': (
-          scheme.onPrimaryContainer,
-          scheme.primaryContainer,
-        ),
-        'onTertiary / tertiary': (scheme.onTertiary, scheme.tertiary),
-        'onTertiaryContainer / tertiaryContainer': (
-          scheme.onTertiaryContainer,
-          scheme.tertiaryContainer,
-        ),
-        'onErrorContainer / errorContainer': (
-          scheme.onErrorContainer,
-          scheme.errorContainer,
-        ),
-        'error / surface': (scheme.error, scheme.surface),
-        'receivable / surface': (semantic.receivable, scheme.surface),
-        'payable / surface': (semantic.payable, scheme.surface),
-        'advance / surface': (semantic.advance, scheme.surface),
-        'warning / surface': (semantic.warning, scheme.surface),
-        'neutral / surface': (semantic.neutral, scheme.surface),
-        // Balance labels also sit on cards.
-        'receivable / card': (semantic.receivable, scheme.surfaceContainerLow),
-        'payable / card': (semantic.payable, scheme.surfaceContainerLow),
-        'advance / card': (semantic.advance, scheme.surfaceContainerLow),
-        'warning / card': (semantic.warning, scheme.surfaceContainerLow),
-        // Cards are surfaceContainerLowest on a surfaceContainerLow page.
-        'onSurface / raised card': (
-          scheme.onSurface,
-          scheme.surfaceContainerLowest,
-        ),
-        'onSurfaceVariant / page': (
-          scheme.onSurfaceVariant,
-          scheme.surfaceContainerLow,
-        ),
-        'receivable / raised card': (
-          semantic.receivable,
-          scheme.surfaceContainerLowest,
-        ),
-        'payable / raised card': (
-          semantic.payable,
-          scheme.surfaceContainerLowest,
-        ),
-        'advance / raised card': (
-          semantic.advance,
-          scheme.surfaceContainerLowest,
-        ),
-        'warning / raised card': (
-          semantic.warning,
-          scheme.surfaceContainerLowest,
-        ),
-        'onTertiaryContainer / badge': (
-          scheme.onTertiaryContainer,
-          scheme.tertiaryContainer,
-        ),
-        'error / raised card': (scheme.error, scheme.surfaceContainerLowest),
-      };
+      group('$name theme meets WCAG AA for text', () {
+        final pairs = <String, (Color, Color)>{
+          'onSurface / surface': (scheme.onSurface, scheme.surface),
+          'onSurfaceVariant / surface': (
+            scheme.onSurfaceVariant,
+            scheme.surface,
+          ),
+          'onPrimary / primary': (scheme.onPrimary, scheme.primary),
+          'primary / surface': (scheme.primary, scheme.surface),
+          'onPrimaryContainer / primaryContainer': (
+            scheme.onPrimaryContainer,
+            scheme.primaryContainer,
+          ),
+          'onTertiary / tertiary': (scheme.onTertiary, scheme.tertiary),
+          'onTertiaryContainer / tertiaryContainer': (
+            scheme.onTertiaryContainer,
+            scheme.tertiaryContainer,
+          ),
+          'onErrorContainer / errorContainer': (
+            scheme.onErrorContainer,
+            scheme.errorContainer,
+          ),
+          'error / surface': (scheme.error, scheme.surface),
+          'receivable / surface': (semantic.receivable, scheme.surface),
+          'payable / surface': (semantic.payable, scheme.surface),
+          'advance / surface': (semantic.advance, scheme.surface),
+          'warning / surface': (semantic.warning, scheme.surface),
+          'neutral / surface': (semantic.neutral, scheme.surface),
+          // Balance labels also sit on cards.
+          'receivable / card': (
+            semantic.receivable,
+            scheme.surfaceContainerLow,
+          ),
+          'payable / card': (semantic.payable, scheme.surfaceContainerLow),
+          'advance / card': (semantic.advance, scheme.surfaceContainerLow),
+          'warning / card': (semantic.warning, scheme.surfaceContainerLow),
+          // Cards are surfaceContainerLowest on a surfaceContainerLow page.
+          'onSurface / raised card': (
+            scheme.onSurface,
+            scheme.surfaceContainerLowest,
+          ),
+          'onSurfaceVariant / page': (
+            scheme.onSurfaceVariant,
+            scheme.surfaceContainerLow,
+          ),
+          'receivable / raised card': (
+            semantic.receivable,
+            scheme.surfaceContainerLowest,
+          ),
+          'payable / raised card': (
+            semantic.payable,
+            scheme.surfaceContainerLowest,
+          ),
+          'advance / raised card': (
+            semantic.advance,
+            scheme.surfaceContainerLowest,
+          ),
+          'warning / raised card': (
+            semantic.warning,
+            scheme.surfaceContainerLowest,
+          ),
+          'onTertiaryContainer / badge': (
+            scheme.onTertiaryContainer,
+            scheme.tertiaryContainer,
+          ),
+          'error / raised card': (scheme.error, scheme.surfaceContainerLowest),
+        };
 
-      for (final MapEntry(key: label, value: (fg, bg)) in pairs.entries) {
-        test(label, () {
-          expect(
-            contrastRatio(fg, bg),
-            greaterThanOrEqualTo(aaText),
-            reason: '$label in $name theme',
-          );
-        });
-      }
-    });
+        for (final MapEntry(key: label, value: (fg, bg)) in pairs.entries) {
+          test(label, () {
+            expect(
+              contrastRatio(fg, bg),
+              greaterThanOrEqualTo(aaText),
+              reason: '$label in $name theme',
+            );
+          });
+        }
+      });
+    }
   }
 
   group('hero gradients keep white text readable at both ends', () {
@@ -122,21 +136,26 @@ void main() {
   });
 
   test(
-    'all four theme variants carry semantic colours, ui style and fonts',
+    'all 24 theme variants carry semantic colours, ui style, bg theme and fonts',
     () {
-      for (final (theme, expectedStyle) in [
-        (AppTheme.light, UiStyle.normal),
-        (AppTheme.dark, UiStyle.normal),
-        (AppTheme.lightGlass, UiStyle.glass),
-        (AppTheme.darkGlass, UiStyle.glass),
-      ]) {
-        expect(theme.extension<AppSemanticColors>(), isNotNull);
-        expect(theme.extension<AppUiStyle>()?.style, expectedStyle);
-        expect(theme.textTheme.bodyMedium?.fontFamily, AppTheme.fontFamily);
-        expect(
-          theme.textTheme.bodyMedium?.fontFamilyFallback,
-          AppTheme.fontFamilyFallback,
-        );
+      for (final brightness in Brightness.values) {
+        for (final style in UiStyle.values) {
+          for (final bg in AppBgTheme.values) {
+            final theme = AppTheme.forStyle(
+              brightness: brightness,
+              style: style,
+              bgTheme: bg,
+            );
+            expect(theme.extension<AppSemanticColors>(), isNotNull);
+            expect(theme.extension<AppUiStyle>()?.style, style);
+            expect(theme.extension<AppBgThemeExt>()?.theme, bg);
+            expect(theme.textTheme.bodyMedium?.fontFamily, AppTheme.fontFamily);
+            expect(
+              theme.textTheme.bodyMedium?.fontFamilyFallback,
+              AppTheme.fontFamilyFallback,
+            );
+          }
+        }
       }
     },
   );

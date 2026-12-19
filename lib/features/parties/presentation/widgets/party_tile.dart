@@ -3,6 +3,7 @@ import 'package:smart_khata/core/domain/balance_kind.dart';
 import 'package:smart_khata/core/domain/contact_text.dart';
 import 'package:smart_khata/core/money/money_formatter.dart';
 import 'package:smart_khata/core/theme/app_tokens.dart';
+import 'package:smart_khata/core/theme/app_ui_style.dart';
 import 'package:smart_khata/core/widgets/app_cards.dart';
 import 'package:smart_khata/core/widgets/l10n_extensions.dart';
 import 'package:smart_khata/core/widgets/money_text.dart';
@@ -103,9 +104,11 @@ class PartyTile extends StatelessWidget {
       ),
     );
 
+    final isGlass = context.isLiquidGlass;
     final interactive = inSheet
         ? Material(
-            color: scheme.surfaceContainerLowest,
+            type: isGlass ? MaterialType.transparency : MaterialType.canvas,
+            color: isGlass ? null : scheme.surfaceContainerLowest,
             child: InkWell(onTap: onTap, child: rowContent),
           )
         : AppCard(

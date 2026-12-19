@@ -1,18 +1,19 @@
 import 'package:flutter/widgets.dart';
 
-/// Compact 4-point spacing scale calibrated for crisp modern mobile density.
+/// Compact 4-point spacing scale tuned for crisp, high-clarity density on
+/// standard 360dp–412dp Android & iPhone displays.
 abstract final class AppSpacing {
   static const double xxs = 2;
   static const double xs = 4;
   static const double sm = 8;
-  static const double md = 12;
+  static const double md = 10;
   static const double lg = 14;
-  static const double xl = 20;
-  static const double xxl = 28;
-  static const double xxxl = 40;
+  static const double xl = 16;
+  static const double xxl = 24;
+  static const double xxxl = 36;
 
-  /// Bottom scroll clearance so content clears the floating Liquid Glass dock.
-  static const double dockClearance = 108;
+  /// Bottom scroll clearance so content clears the floating split dock.
+  static const double dockClearance = 88;
 
   /// Horizontal page gutter.
   static const EdgeInsets page = EdgeInsets.symmetric(horizontal: lg);
@@ -21,10 +22,10 @@ abstract final class AppSpacing {
 /// Differentiated modern border-radius hierarchy.
 abstract final class AppRadius {
   static const double sm = 8;
-  static const double md = 14;
-  static const double lg = 20;
-  static const double xl = 26;
-  static const double dock = 34;
+  static const double md = 12;
+  static const double lg = 18;
+  static const double xl = 24;
+  static const double dock = 30;
 
   /// Fully rounded ends for pills and dock capsules.
   static const double pill = 999;
@@ -49,21 +50,21 @@ abstract final class AppBorders {
 
 abstract final class AppSizes {
   /// Minimum touch target (PRD 10.4).
-  static const double minTouchTarget = 48;
+  static const double minTouchTarget = 46;
 
-  /// Sleek height of primary and secondary buttons.
-  static const double buttonHeight = 50;
+  /// Crisp height of primary and secondary CTA buttons.
+  static const double buttonHeight = 46;
 
-  static const double iconXs = 14;
-  static const double iconSm = 16;
-  static const double iconMd = 20;
-  static const double iconLg = 36;
+  static const double iconXs = 13;
+  static const double iconSm = 15;
+  static const double iconMd = 19;
+  static const double iconLg = 32;
 
   /// Avatar square size in party lists.
-  static const double avatar = 38;
+  static const double avatar = 36;
 
   /// Action tile badge container size.
-  static const double circleAction = 42;
+  static const double circleAction = 38;
 
   /// Widest a form or list column grows on a large screen.
   static const double maxContentWidth = 640;

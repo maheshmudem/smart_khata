@@ -11,6 +11,7 @@ import 'package:smart_khata/core/database/daos/parties_dao.dart';
 import 'package:smart_khata/core/database/daos/reports_dao.dart';
 import 'package:smart_khata/core/database/daos/settings_dao.dart';
 import 'package:smart_khata/core/database/daos/shop_dao.dart';
+import 'package:smart_khata/core/database/daos/vault_dao.dart';
 import 'package:smart_khata/core/domain/ledger_enums.dart';
 
 part 'app_database.g.dart';
@@ -38,6 +39,7 @@ part 'app_database.g.dart';
     CashBookDao,
     DailyClosingDao,
     ReportsDao,
+    VaultDao,
   ],
 )
 class AppDatabase extends _$AppDatabase {

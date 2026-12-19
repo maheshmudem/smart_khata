@@ -17,6 +17,9 @@ final class DriftSettingsRepository implements SettingsRepository {
   static const String onboardingCompleteKey = 'onboarding_complete';
   static const String themeModeKey = 'theme_mode';
   static const String uiStyleKey = 'ui_style';
+  static const String bgThemeKey = 'bg_theme';
+  static const String billTemplateKey = 'bill_template_style';
+  static const String shopUpiIdKey = 'shop_upi_id';
 
   final SettingsDao _dao;
   final Clock _clock;
@@ -76,5 +79,55 @@ final class DriftSettingsRepository implements SettingsRepository {
     () => _dao.write(uiStyleKey, styleCode, now: _clock.nowUtc()),
     logger: _logger,
     operation: 'settings.saveUiStyle',
+  );
+
+  @override
+  Future<Result<String?>> readBgThemeCode() => guard(
+    () => _dao.read(bgThemeKey),
+    logger: _logger,
+    operation: 'settings.readBgTheme',
+  );
+
+  @override
+  Future<Result<void>> saveBgThemeCode(String bgThemeCode) => guard(
+    () => _dao.write(bgThemeKey, bgThemeCode, now: _clock.nowUtc()),
+    logger: _logger,
+    operation: 'settings.saveBgTheme',
+  );
+
+  @override
+  Future<Result<String?>> readBillTemplateCode() => guard(
+    () => _dao.read(billTemplateKey),
+    logger: _logger,
+    operation: 'settings.readBillTemplate',
+  );
+
+  @override
+  Future<Result<void>> saveBillTemplateCode(String templateCode) => guard(
+    () => _dao.write(billTemplateKey, templateCode, now: _clock.nowUtc()),
+    logger: _logger,
+    operation: 'settings.saveBillTemplate',
+  );
+
+  @override
+  Future<Result<String?>> readShopUpiId() => guard(
+    () async {
+      final raw = await _dao.read(shopUpiIdKey);
+      if (raw == null || raw.trim().isEmpty) return null;
+      return raw.trim();
+    },
+    logger: _logger,
+    operation: 'settings.readShopUpiId',
+  );
+
+  @override
+  Future<Result<void>> saveShopUpiId(String? upiId) => guard(
+    () => _dao.write(
+      shopUpiIdKey,
+      (upiId ?? '').trim().toLowerCase(),
+      now: _clock.nowUtc(),
+    ),
+    logger: _logger,
+    operation: 'settings.saveShopUpiId',
   );
 }

@@ -178,6 +178,9 @@ class PartiesPage extends StatelessWidget {
                               AppRoutes.entry(
                                 EntryType.paymentFor(item.role),
                                 partyId: item.partyId,
+                                amountPaise: item.balance.isPositive
+                                    ? item.balance.paise
+                                    : null,
                               ),
                             ),
                           ),
@@ -308,46 +311,49 @@ class _Header extends StatelessWidget {
           (PartyListSort.nameAsc, l10n.sortNameAZ),
           (PartyListSort.recentlyActive, l10n.sortRecent),
         ];
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.lg,
-              0,
-              AppSpacing.lg,
-              AppSpacing.lg,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(l10n.sortLabel, style: theme.textTheme.titleLarge),
-                const SizedBox(height: AppSpacing.md),
-                AppCard(
-                  padding: EdgeInsets.zero,
-                  child: Column(
-                    children: [
-                      for (final (index, (sort, label)) in options.indexed) ...[
-                        if (index > 0) const Divider(),
-                        ListTile(
-                          title: Text(label),
-                          trailing: sort == current
-                              ? Icon(
-                                  AppIcons.check,
-                                  color: scheme.primary,
-                                  size: AppSizes.iconSm,
-                                )
-                              : null,
-                          onTap: () {
-                            AppHaptics.selection();
-                            cubit.sortBy(sort);
-                            Navigator.of(sheetContext).pop();
-                          },
-                        ),
+        return GlassSheetFrame(
+          child: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                0,
+                AppSpacing.lg,
+                AppSpacing.lg,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(l10n.sortLabel, style: theme.textTheme.titleLarge),
+                  const SizedBox(height: AppSpacing.md),
+                  AppCard(
+                    padding: EdgeInsets.zero,
+                    child: Column(
+                      children: [
+                        for (final (index, (sort, label))
+                            in options.indexed) ...[
+                          if (index > 0) const Divider(),
+                          ListTile(
+                            title: Text(label),
+                            trailing: sort == current
+                                ? Icon(
+                                    AppIcons.check,
+                                    color: scheme.primary,
+                                    size: AppSizes.iconSm,
+                                  )
+                                : null,
+                            onTap: () {
+                              AppHaptics.selection();
+                              cubit.sortBy(sort);
+                              Navigator.of(sheetContext).pop();
+                            },
+                          ),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         );
@@ -368,25 +374,21 @@ class _Header extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SegmentedButton<PartyRole>(
-          segments: [
-            ButtonSegment(
+        SlidingGlassSwitch<PartyRole>(
+          selected: query.role,
+          onChanged: cubit.selectRole,
+          options: [
+            SlidingGlassOption(
               value: PartyRole.customer,
-              label: Text(l10n.roleCustomers),
-              icon: const Icon(AppIcons.customer, size: AppSizes.iconSm),
+              label: l10n.roleCustomers,
+              icon: AppIcons.customer,
             ),
-            ButtonSegment(
+            SlidingGlassOption(
               value: PartyRole.supplier,
-              label: Text(l10n.roleSuppliers),
-              icon: const Icon(AppIcons.supplier, size: AppSizes.iconSm),
+              label: l10n.roleSuppliers,
+              icon: AppIcons.supplier,
             ),
           ],
-          selected: {query.role},
-          showSelectedIcon: false,
-          onSelectionChanged: (s) {
-            AppHaptics.selection();
-            cubit.selectRole(s.first);
-          },
         ),
         const SizedBox(height: AppSpacing.sm + 2),
         Row(
@@ -398,32 +400,27 @@ class _Header extends StatelessWidget {
               ),
             ),
             const SizedBox(width: AppSpacing.sm),
-            SizedBox(
-              height: 44,
-              width: 44,
-              child: Material(
-                color: isSorted
-                    ? scheme.primaryContainer
-                    : scheme.surfaceContainerLowest,
-                shape: RoundedRectangleBorder(
+            Tooltip(
+              message: l10n.sortLabel,
+              child: SizedBox(
+                height: 44,
+                width: 44,
+                child: GlassPill(
                   borderRadius: AppRadius.control,
-                  side: BorderSide(
-                    color: isSorted ? scheme.primary : scheme.outlineVariant,
-                  ),
-                ),
-                clipBehavior: Clip.antiAlias,
-                child: IconButton(
-                  tooltip: l10n.sortLabel,
-                  onPressed: () {
+                  padding: EdgeInsets.zero,
+                  tintColor: isSorted ? scheme.primaryContainer : null,
+                  onTap: () {
                     AppHaptics.selection();
                     unawaited(_showSortSheet(context, query.sort));
                   },
-                  icon: Icon(
-                    AppIcons.sort,
-                    size: AppSizes.iconSm,
-                    color: isSorted
-                        ? scheme.onPrimaryContainer
-                        : scheme.onSurfaceVariant,
+                  child: Center(
+                    child: Icon(
+                      AppIcons.sort,
+                      size: AppSizes.iconSm,
+                      color: isSorted
+                          ? scheme.onPrimaryContainer
+                          : scheme.onSurfaceVariant,
+                    ),
                   ),
                 ),
               ),

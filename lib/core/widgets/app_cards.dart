@@ -192,7 +192,7 @@ class GlassTile extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: AppSpacing.md,
-                vertical: AppSpacing.sm + 2,
+                vertical: AppSpacing.sm,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -202,31 +202,39 @@ class GlassTile extends StatelessWidget {
                       Icon(icon, size: AppSizes.iconXs, color: iconColor),
                       const SizedBox(width: AppSpacing.xs + 1),
                       Expanded(
-                        child: Text(
-                          label,
-                          style: text.labelSmall?.copyWith(
-                            color: AppGradients.onGradientMuted,
-                            fontWeight: FontWeight.w500,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            label,
+                            maxLines: 1,
+                            style: text.labelSmall?.copyWith(
+                              color: AppGradients.onGradientMuted,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
                       ),
-                      if (onTap != null)
+                      if (onTap != null) ...[
+                        const SizedBox(width: 2),
                         const Icon(
                           AppIcons.chevronRight,
-                          size: 13,
+                          size: 12,
                           color: AppGradients.onGradientMuted,
                         ),
+                      ],
                     ],
                   ),
-                  const SizedBox(height: AppSpacing.xs + 2),
+                  const SizedBox(height: AppSpacing.xs),
                   FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerLeft,
                     child: Text(
                       value,
-                      style: AppTheme.amountStyle(
-                        text.titleLarge,
-                      )?.copyWith(color: AppGradients.onGradient),
+                      style: AppTheme.amountStyle(text.headlineSmall)?.copyWith(
+                        color: AppGradients.onGradient,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                   ),
                   if (footnote != null) ...[
@@ -256,6 +264,7 @@ class CircleAction extends StatelessWidget {
     required this.label,
     required this.onTap,
     this.comingSoon = false,
+    this.filled = false,
     this.color,
     super.key,
   });
@@ -264,6 +273,7 @@ class CircleAction extends StatelessWidget {
   final String label;
   final VoidCallback onTap;
   final bool comingSoon;
+  final bool filled;
 
   /// Icon and tint colour; defaults to the brand colour.
   final Color? color;
@@ -301,6 +311,7 @@ class CircleAction extends StatelessWidget {
                       tint: tint,
                       size: AppSizes.circleAction,
                       iconSize: AppSizes.iconMd,
+                      filled: filled && !comingSoon,
                     ),
                     if (comingSoon)
                       Positioned(
@@ -819,25 +830,23 @@ class InfoRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.xs,
+        vertical: AppSpacing.sm,
+      ),
       child: Row(
         children: [
-          DecoratedBox(
-            decoration: BoxDecoration(
-              color: theme.colorScheme.surfaceContainer,
-              borderRadius: AppRadius.badge,
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.sm),
-              child: Icon(
-                icon,
-                size: AppSizes.iconSm,
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
+          SizedBox(
+            width: 30,
+            child: Icon(
+              icon,
+              size: AppSizes.iconSm + 2,
+              color: scheme.onSurfaceVariant,
             ),
           ),
-          const SizedBox(width: AppSpacing.md),
+          const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

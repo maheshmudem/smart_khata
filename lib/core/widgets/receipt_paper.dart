@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:smart_khata/core/theme/app_bg_theme.dart';
 import 'package:smart_khata/core/theme/app_colors.dart';
 import 'package:smart_khata/core/theme/app_haptics.dart';
 import 'package:smart_khata/core/theme/app_tokens.dart';
@@ -173,8 +174,8 @@ class ReceiptDashedDivider extends StatelessWidget {
         notchBackgroundColor ??
         (isGlass
             ? (isLight
-                  ? AppGlassColors.lightCanvasBase
-                  : AppGlassColors.darkCanvasBase)
+                  ? context.bgPalette.lightCanvasBase
+                  : context.bgPalette.darkCanvasBase)
             : scheme.surfaceContainerLow);
 
     return Padding(

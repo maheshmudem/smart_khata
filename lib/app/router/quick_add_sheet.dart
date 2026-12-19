@@ -1,31 +1,89 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:smart_khata/app/router/app_routes.dart';
 import 'package:smart_khata/core/domain/ledger_enums.dart';
+import 'package:smart_khata/core/money/money_formatter.dart';
 import 'package:smart_khata/core/theme/app_colors.dart';
 import 'package:smart_khata/core/theme/app_haptics.dart';
 import 'package:smart_khata/core/theme/app_icons.dart';
 import 'package:smart_khata/core/theme/app_tokens.dart';
 import 'package:smart_khata/core/widgets/app_cards.dart';
+import 'package:smart_khata/core/widgets/bill_calculator_sheet.dart';
+import 'package:smart_khata/core/widgets/dialogs.dart';
 import 'package:smart_khata/core/widgets/l10n_extensions.dart';
 import 'package:smart_khata/core/widgets/liquid_glass.dart';
 import 'package:smart_khata/core/widgets/tactile_scale.dart';
 import 'package:smart_khata/features/ledger/domain/entry_type.dart';
+
+/// Opens the standalone Bill Calculator with direct handoff to Give Credit,
+/// Add Purchase, Add Expense, or clipboard copy.
+Future<void> openStandaloneBillCalculator(BuildContext context) async {
+  final router = GoRouter.of(context);
+  final result = await showBillCalculatorSheet(
+    context,
+    showDirectActions: true,
+  );
+  if (result == null || !context.mounted) return;
+  switch (result.target) {
+    case BillCalculatorTarget.customerCredit:
+      unawaited(
+        router.push(
+          AppRoutes.entry(
+            EntryType.customerCredit,
+            amountPaise: result.amount.paise,
+            note: result.breakdown,
+          ),
+        ),
+      );
+    case BillCalculatorTarget.supplierPurchase:
+      unawaited(
+        router.push(
+          AppRoutes.entry(
+            EntryType.supplierPurchase,
+            amountPaise: result.amount.paise,
+            note: result.breakdown,
+          ),
+        ),
+      );
+    case BillCalculatorTarget.expense:
+      unawaited(
+        router.push(
+          AppRoutes.expenseNewWith(
+            amountPaise: result.amount.paise,
+            note: result.breakdown,
+          ),
+        ),
+      );
+    case BillCalculatorTarget.copyOnly:
+      final formatted = MoneyFormatter.format(result.amount);
+      final clipText = result.breakdown == null
+          ? formatted
+          : '${result.breakdown} = $formatted';
+      await Clipboard.setData(ClipboardData(text: clipText));
+      if (!context.mounted) return;
+      showSavedMessage(context, context.l10n.calculatorCopied);
+  }
+}
 
 /// WF-011: Quick Add Bento sheet. Choosing an option opens its form; nothing
 /// is ever posted directly from this sheet.
 Future<void> showQuickAddSheet(BuildContext context) {
   return showModalBottomSheet<void>(
     context: context,
+    useRootNavigator: true,
     isScrollControlled: true,
-    builder: (sheetContext) => const GlassSheetFrame(child: _QuickAddSheet()),
+    builder: (sheetContext) =>
+        GlassSheetFrame(child: _QuickAddSheet(hostContext: context)),
   );
 }
 
 class _QuickAddSheet extends StatelessWidget {
-  const _QuickAddSheet();
+  const _QuickAddSheet({required this.hostContext});
+
+  final BuildContext hostContext;
 
   @override
   Widget build(BuildContext context) {
@@ -103,6 +161,13 @@ class _QuickAddSheet extends StatelessWidget {
       ),
     ];
 
+    Future<void> openStandaloneCalculator() async {
+      AppHaptics.light();
+      Navigator.of(context).pop();
+      if (!hostContext.mounted) return;
+      await openStandaloneBillCalculator(hostContext);
+    }
+
     return SafeArea(
       child: ConstrainedBox(
         constraints: BoxConstraints(
@@ -117,7 +182,36 @@ class _QuickAddSheet extends StatelessWidget {
             AppSpacing.lg,
           ),
           children: [
-            Text(l10n.quickAddTitle, style: theme.textTheme.headlineSmall),
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.xs,
+              children: [
+                Text(l10n.quickAddTitle, style: theme.textTheme.headlineSmall),
+                GlassPill(
+                  onTap: () => unawaited(openStandaloneCalculator()),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        AppIcons.dailyClose,
+                        size: 14,
+                        color: scheme.primary,
+                      ),
+                      const SizedBox(width: 5),
+                      Text(
+                        l10n.calculatorTitle,
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: scheme.primary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
             SectionHeader(
               title: l10n.quickAddSectionEntries,
               padding: const EdgeInsets.only(

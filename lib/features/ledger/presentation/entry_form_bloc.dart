@@ -113,6 +113,15 @@ final class EntryNoteChanged extends EntryFormEvent {
   List<Object?> get props => [note];
 }
 
+final class EntryReferenceChanged extends EntryFormEvent {
+  const EntryReferenceChanged(this.referenceNumber);
+
+  final String referenceNumber;
+
+  @override
+  List<Object?> get props => [referenceNumber];
+}
+
 final class EntryFormSubmitted extends EntryFormEvent {
   const EntryFormSubmitted();
 }
@@ -128,10 +137,12 @@ final class EntryFormState extends Equatable {
     this.method = PaymentMethod.cash,
     this.dueAt,
     this.note = '',
+    this.referenceNumber = '',
     this.errors = const {},
     this.status = SubmitStatus.idle,
     this.failure,
     this.balanceAfter,
+    this.postedTransactionId,
   });
 
   final EntryType type;
@@ -147,12 +158,16 @@ final class EntryFormState extends Equatable {
   final PaymentMethod method;
   final DateTime? dueAt;
   final String note;
+  final String referenceNumber;
   final Map<String, ValidationError> errors;
   final SubmitStatus status;
   final Failure? failure;
 
   /// The committed balance, set on success.
   final Money? balanceAfter;
+
+  /// The committed transaction ID, set on success for post-save bill proof.
+  final String? postedTransactionId;
 
   /// The signed effect of this entry, for the review.
   Money get change {
@@ -174,7 +189,11 @@ final class EntryFormState extends Equatable {
     return before.isNegative ? -change : -after;
   }
 
-  bool get isDirty => amount != null || note.trim().isNotEmpty || dueAt != null;
+  bool get isDirty =>
+      amount != null ||
+      note.trim().isNotEmpty ||
+      referenceNumber.trim().isNotEmpty ||
+      dueAt != null;
 
   EntryFormState copyWith({
     bool? isLoading,
@@ -188,11 +207,13 @@ final class EntryFormState extends Equatable {
     DateTime? dueAt,
     bool clearDueAt = false,
     String? note,
+    String? referenceNumber,
     Map<String, ValidationError>? errors,
     SubmitStatus? status,
     Failure? failure,
     bool clearFailure = false,
     Money? balanceAfter,
+    String? postedTransactionId,
   }) => EntryFormState(
     type: type,
     isLoading: isLoading ?? this.isLoading,
@@ -203,10 +224,12 @@ final class EntryFormState extends Equatable {
     method: method ?? this.method,
     dueAt: clearDueAt ? null : dueAt ?? this.dueAt,
     note: note ?? this.note,
+    referenceNumber: referenceNumber ?? this.referenceNumber,
     errors: errors ?? this.errors,
     status: status ?? this.status,
     failure: clearFailure ? null : failure ?? this.failure,
     balanceAfter: balanceAfter ?? this.balanceAfter,
+    postedTransactionId: postedTransactionId ?? this.postedTransactionId,
   );
 
   @override
@@ -220,10 +243,12 @@ final class EntryFormState extends Equatable {
     method,
     dueAt,
     note,
+    referenceNumber,
     errors,
     status,
     failure,
     balanceAfter,
+    postedTransactionId,
   ];
 }
 
@@ -238,7 +263,18 @@ class EntryFormBloc extends Bloc<EntryFormEvent, EntryFormState> {
     required this._clock,
     required this.operationId,
     this.partyId,
-  }) : super(EntryFormState(type: type, isLoading: partyId != null)) {
+    Money? initialAmount,
+    String? initialNote,
+    PaymentMethod? initialMethod,
+  }) : super(
+         EntryFormState(
+           type: type,
+           isLoading: partyId != null,
+           amount: initialAmount,
+           method: initialMethod ?? PaymentMethod.cash,
+           note: initialNote ?? '',
+         ),
+       ) {
     on<EntryFormStarted>(_onStarted);
     on<EntrySearchChanged>(_onSearch);
     on<_CandidatesLoaded>(
@@ -271,6 +307,10 @@ class EntryFormBloc extends Bloc<EntryFormEvent, EntryFormState> {
     );
     on<EntryNoteChanged>(
       (event, emit) => emit(state.copyWith(note: event.note)),
+    );
+    on<EntryReferenceChanged>(
+      (event, emit) =>
+          emit(state.copyWith(referenceNumber: event.referenceNumber)),
     );
     on<EntryFormSubmitted>(_onSubmitted, transformer: droppable());
   }
@@ -372,14 +412,16 @@ class EntryFormBloc extends Bloc<EntryFormEvent, EntryFormState> {
         method: state.method,
         dueAt: state.dueAt,
         description: state.note,
+        referenceNumber: state.referenceNumber,
       ),
     );
     switch (result) {
-      case Ok(value: PostedEntry(:final balanceAfter)):
+      case Ok(value: PostedEntry(:final balanceAfter, :final transactionId)):
         emit(
           state.copyWith(
             status: SubmitStatus.success,
             balanceAfter: balanceAfter,
+            postedTransactionId: transactionId,
           ),
         );
       // The same operation already committed: the first write stands.

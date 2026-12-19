@@ -9,6 +9,13 @@ import 'package:smart_khata/features/reports/domain/reports.dart';
 
 enum ReportsTab { overview, outstanding, aging, expenses }
 
+ReportsTab reportsTabFromCode(String? code) => switch (code) {
+  'outstanding' => ReportsTab.outstanding,
+  'aging' => ReportsTab.aging,
+  'expenses' => ReportsTab.expenses,
+  _ => ReportsTab.overview,
+};
+
 final class ReportsState extends Equatable {
   const ReportsState({
     this.tab = ReportsTab.overview,
@@ -39,7 +46,10 @@ final class ReportsState extends Equatable {
 }
 
 class ReportsCubit extends Cubit<ReportsState> {
-  ReportsCubit(this._reports) : super(const ReportsState()) {
+  ReportsCubit(
+    this._reports, {
+    ReportsTab initialTab = ReportsTab.overview,
+  }) : super(ReportsState(tab: initialTab)) {
     _subscribe();
   }
 

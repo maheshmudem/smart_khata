@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:smart_khata/core/theme/app_bg_theme.dart';
 import 'package:smart_khata/core/theme/app_colors.dart';
 import 'package:smart_khata/core/theme/app_tokens.dart';
 import 'package:smart_khata/core/theme/app_ui_style.dart';
@@ -15,45 +16,51 @@ abstract final class AppTheme {
     'NotoSans',
   ];
 
-  static final ThemeData light = _build(
-    AppColors.light,
-    AppSemanticColors.light,
-    AppUiStyle.normal,
+  static final Map<(Brightness, UiStyle, AppBgTheme), ThemeData> _cache = {};
+
+  static final ThemeData light = forStyle(
+    brightness: Brightness.light,
+    style: UiStyle.normal,
   );
-  static final ThemeData dark = _build(
-    AppColors.dark,
-    AppSemanticColors.dark,
-    AppUiStyle.normal,
+  static final ThemeData dark = forStyle(
+    brightness: Brightness.dark,
+    style: UiStyle.normal,
   );
-  static final ThemeData lightGlass = _build(
-    AppColors.light,
-    AppSemanticColors.light,
-    AppUiStyle.glass,
+  static final ThemeData lightGlass = forStyle(
+    brightness: Brightness.light,
+    style: UiStyle.glass,
   );
-  static final ThemeData darkGlass = _build(
-    AppColors.dark,
-    AppSemanticColors.dark,
-    AppUiStyle.glass,
+  static final ThemeData darkGlass = forStyle(
+    brightness: Brightness.dark,
+    style: UiStyle.glass,
   );
 
-  /// Returns the cached theme for [brightness] and [style].
+  /// Returns the cached theme for [brightness], [style], and [bgTheme].
   static ThemeData forStyle({
     required Brightness brightness,
     required UiStyle style,
-  }) => switch ((brightness, style)) {
-    (Brightness.light, UiStyle.normal) => light,
-    (Brightness.dark, UiStyle.normal) => dark,
-    (Brightness.light, UiStyle.glass) => lightGlass,
-    (Brightness.dark, UiStyle.glass) => darkGlass,
-  };
+    AppBgTheme bgTheme = AppBgTheme.studio,
+  }) => _cache.putIfAbsent(
+    (brightness, style, bgTheme),
+    () => _build(
+      AppColors.schemeFor(brightness, bgTheme),
+      brightness == Brightness.light
+          ? AppSemanticColors.light
+          : AppSemanticColors.dark,
+      style == UiStyle.glass ? AppUiStyle.glass : AppUiStyle.normal,
+      AppBgThemeExt(bgTheme),
+    ),
+  );
 
   static ThemeData _build(
     ColorScheme scheme,
     AppSemanticColors semantic,
     AppUiStyle uiStyle,
+    AppBgThemeExt bgThemeExt,
   ) {
     final isGlass = uiStyle.isGlass;
     final isLight = scheme.brightness == Brightness.light;
+    final palette = bgThemeExt.palette;
     final base = ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
@@ -77,18 +84,20 @@ abstract final class AppTheme {
 
     final inputFill = isGlass
         ? (isLight
-              ? Colors.white.withValues(alpha: 0.48)
+              ? Colors.white.withValues(alpha: 0.34)
               : Colors.white.withValues(alpha: 0.09))
-        : (isLight ? const Color(0xFFF4F7FD) : const Color(0xFF151F31));
+        : (isLight
+              ? palette.lightNormalInputFill
+              : palette.darkNormalInputFill);
     final inputBorderColor = isGlass
         ? (isLight
-              ? Colors.white.withValues(alpha: 0.82)
+              ? Colors.white.withValues(alpha: 0.90)
               : Colors.white.withValues(alpha: 0.22))
         : scheme.outlineVariant;
 
     return base.copyWith(
       textTheme: textTheme,
-      extensions: [semantic, uiStyle],
+      extensions: [semantic, uiStyle, bgThemeExt],
       scaffoldBackgroundColor: scheme.surfaceContainerLow,
       appBarTheme: AppBarTheme(
         backgroundColor: isGlass
@@ -100,7 +109,7 @@ abstract final class AppTheme {
         scrolledUnderElevation: isGlass ? 0 : 0.5,
         shadowColor: scheme.outlineVariant,
         centerTitle: false,
-        toolbarHeight: 54,
+        toolbarHeight: 48,
         titleSpacing: AppSpacing.lg,
         titleTextStyle: textTheme.titleLarge?.copyWith(
           color: scheme.onSurface,
@@ -132,7 +141,7 @@ abstract final class AppTheme {
           side: BorderSide(color: inputBorderColor),
           backgroundColor: isGlass
               ? (isLight
-                    ? Colors.white.withValues(alpha: 0.68)
+                    ? Colors.white.withValues(alpha: 0.38)
                     : Colors.white.withValues(alpha: 0.07))
               : scheme.surfaceContainerLowest,
         ),
@@ -154,7 +163,7 @@ abstract final class AppTheme {
         fillColor: inputFill,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.md + 2,
-          vertical: AppSpacing.md + 2,
+          vertical: AppSpacing.md + 1,
         ),
         labelStyle: textTheme.bodyMedium?.copyWith(
           color: scheme.onSurfaceVariant,
@@ -253,14 +262,24 @@ abstract final class AppTheme {
       ),
       chipTheme: ChipThemeData(
         shape: const RoundedRectangleBorder(borderRadius: AppRadius.control),
+        surfaceTintColor: Colors.transparent,
         side: WidgetStateBorderSide.resolveWith(
           (states) => states.contains(WidgetState.selected)
               ? BorderSide(color: scheme.primary)
               : BorderSide(color: inputBorderColor),
         ),
+        color: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? scheme.primary
+              : (isGlass
+                    ? (isLight
+                          ? Colors.white.withValues(alpha: 0.36)
+                          : Colors.white.withValues(alpha: 0.10))
+                    : scheme.surfaceContainerLowest),
+        ),
         backgroundColor: isGlass
             ? (isLight
-                  ? Colors.white.withValues(alpha: 0.44)
+                  ? Colors.white.withValues(alpha: 0.36)
                   : Colors.white.withValues(alpha: 0.10))
             : scheme.surfaceContainerLowest,
         selectedColor: scheme.primary,
@@ -291,7 +310,7 @@ abstract final class AppTheme {
           side: BorderSide(color: inputBorderColor),
           backgroundColor: isGlass
               ? (isLight
-                    ? Colors.white.withValues(alpha: 0.72)
+                    ? Colors.white.withValues(alpha: 0.36)
                     : Colors.white.withValues(alpha: 0.08))
               : scheme.surfaceContainerLowest,
           foregroundColor: scheme.onSurfaceVariant,
@@ -312,20 +331,19 @@ abstract final class AppTheme {
       ),
       bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: isGlass
-            ? (isLight ? const Color(0xDCEBF4FF) : const Color(0xDE0A1428))
+            ? Colors.transparent
             : scheme.surfaceContainerLow,
         surfaceTintColor: Colors.transparent,
-        dragHandleColor: isGlass
-            ? (isLight
-                  ? const Color(0x660B1324)
-                  : Colors.white.withValues(alpha: 0.38))
-            : scheme.outline.withValues(alpha: 0.4),
-        showDragHandle: true,
+        elevation: isGlass ? 0 : null,
+        dragHandleColor: scheme.outline.withValues(alpha: 0.4),
+        showDragHandle: !isGlass,
         shape: const RoundedRectangleBorder(borderRadius: AppRadius.sheet),
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: isGlass
-            ? (isLight ? const Color(0xDDF2F7FF) : const Color(0xDE0E182B))
+            ? (isLight
+                  ? Colors.white.withValues(alpha: 0.88)
+                  : palette.darkNormalCard.withValues(alpha: 0.92))
             : scheme.surfaceContainerLowest,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
@@ -343,7 +361,8 @@ abstract final class AppTheme {
       ),
       listTileTheme: const ListTileThemeData(
         dense: true,
-        minVerticalPadding: AppSpacing.sm,
+        minVerticalPadding: 6,
+        visualDensity: VisualDensity(vertical: -1),
         contentPadding: EdgeInsets.symmetric(horizontal: AppSpacing.md + 2),
       ),
       dividerTheme: DividerThemeData(
@@ -373,65 +392,65 @@ abstract final class AppTheme {
     return base.copyWith(
       displaySmall: tune(
         base.displaySmall,
-        fontSize: 27,
+        fontSize: 24,
         weight: FontWeight.w800,
-        letterSpacing: -0.7,
+        letterSpacing: -0.65,
         height: 1.18,
       ),
       headlineMedium: tune(
         base.headlineMedium,
-        fontSize: 21,
+        fontSize: 19,
         weight: FontWeight.w700,
-        letterSpacing: -0.45,
+        letterSpacing: -0.4,
         height: 1.24,
       ),
       headlineSmall: tune(
         base.headlineSmall,
-        fontSize: 17.5,
+        fontSize: 16,
         weight: FontWeight.w700,
         letterSpacing: -0.25,
-        height: 1.28,
+        height: 1.26,
       ),
       titleLarge: tune(
         base.titleLarge,
-        fontSize: 16.5,
+        fontSize: 15.5,
         weight: FontWeight.w700,
         letterSpacing: -0.25,
-        height: 1.32,
+        height: 1.3,
       ),
       titleMedium: tune(
         base.titleMedium,
-        fontSize: 14.5,
+        fontSize: 13.5,
         weight: FontWeight.w600,
         letterSpacing: -0.1,
-        height: 1.35,
+        height: 1.32,
       ),
       titleSmall: tune(
         base.titleSmall,
-        fontSize: 13.5,
+        fontSize: 12.5,
         weight: FontWeight.w600,
-        height: 1.35,
+        height: 1.32,
       ),
-      bodyLarge: tune(base.bodyLarge, fontSize: 14, height: 1.45),
-      bodyMedium: tune(base.bodyMedium, fontSize: 13, height: 1.45),
-      bodySmall: tune(base.bodySmall, fontSize: 12, height: 1.4),
+      bodyLarge: tune(base.bodyLarge, fontSize: 13.5, height: 1.42),
+      bodyMedium: tune(base.bodyMedium, fontSize: 12.5, height: 1.42),
+      bodySmall: tune(base.bodySmall, fontSize: 11.5, height: 1.38),
       labelLarge: tune(
         base.labelLarge,
-        fontSize: 13,
+        fontSize: 12.5,
         weight: FontWeight.w600,
-        height: 1.3,
+        height: 1.28,
       ),
       labelMedium: tune(
         base.labelMedium,
-        fontSize: 11.5,
+        fontSize: 11,
         weight: FontWeight.w600,
-        height: 1.35,
+        height: 1.32,
       ),
       labelSmall: tune(
         base.labelSmall,
-        fontSize: 10.5,
+        fontSize: 10,
         weight: FontWeight.w500,
-        height: 1.3,
+        height: 1.28,
       ),
     );
   }

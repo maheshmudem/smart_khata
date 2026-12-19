@@ -80,6 +80,8 @@ final class ExpensePosting extends Equatable {
     required this.operationId,
     this.payee,
     this.note,
+    this.referenceNumber,
+    this.effectiveAt,
   });
 
   final String categoryId;
@@ -89,6 +91,12 @@ final class ExpensePosting extends Equatable {
   final String? payee;
   final String? note;
 
+  /// Optional UTR / UPI or bill slip reference number.
+  final String? referenceNumber;
+
+  /// Optional effective timestamp (defaults to clock now when omitted).
+  final DateTime? effectiveAt;
+
   @override
   List<Object?> get props => [
     categoryId,
@@ -97,6 +105,8 @@ final class ExpensePosting extends Equatable {
     operationId,
     payee,
     note,
+    referenceNumber,
+    effectiveAt,
   ];
 }
 
@@ -132,6 +142,7 @@ final class RecordExpenseCommand extends Equatable {
     required this.operationId,
     this.payee = '',
     this.note = '',
+    this.referenceNumber = '',
   });
 
   final String? categoryId;
@@ -140,6 +151,7 @@ final class RecordExpenseCommand extends Equatable {
   final String operationId;
   final String payee;
   final String note;
+  final String referenceNumber;
 
   @override
   List<Object?> get props => [
@@ -149,6 +161,7 @@ final class RecordExpenseCommand extends Equatable {
     operationId,
     payee,
     note,
+    referenceNumber,
   ];
 }
 
@@ -177,6 +190,7 @@ final class RecordExpense {
         operationId: command.operationId,
         payee: ContactText.optional(command.payee),
         note: ContactText.optional(command.note),
+        referenceNumber: ContactText.optional(command.referenceNumber),
       ),
     );
   }

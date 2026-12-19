@@ -25,11 +25,16 @@ import 'package:smart_khata/core/widgets/tactile_scale.dart';
 import 'package:smart_khata/features/expenses/domain/expense.dart';
 import 'package:smart_khata/features/expenses/presentation/expense_form_bloc.dart';
 import 'package:smart_khata/features/ledger/domain/entry_type.dart';
+import 'package:smart_khata/features/ledger/domain/ledger.dart';
+import 'package:smart_khata/features/ledger/presentation/widgets/bill_share_sheet.dart';
 
 /// WF-042: Shop expense entry screen (SK-0603) with Hero Amount Stage and
 /// bespoke Kirana category icon medallions.
 class ExpenseFormPage extends StatefulWidget {
-  const ExpenseFormPage({super.key});
+  const ExpenseFormPage({this.ledger, super.key});
+
+  /// Optional ledger repository powering the Post-Save Expense Voucher sheet.
+  final LedgerRepository? ledger;
 
   @override
   State<ExpenseFormPage> createState() => _ExpenseFormPageState();
@@ -38,6 +43,18 @@ class ExpenseFormPage extends StatefulWidget {
 class _ExpenseFormPageState extends State<ExpenseFormPage> {
   final TextEditingController _amountController = TextEditingController();
   final TextEditingController _noteController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    final initial = context.read<ExpenseFormBloc>().state;
+    if (initial.amount != null) {
+      _amountController.text = MoneyFormatter.toInputText(initial.amount!);
+    }
+    if (initial.note.isNotEmpty) {
+      _noteController.text = initial.note;
+    }
+  }
 
   @override
   void dispose() {
@@ -123,8 +140,7 @@ class _ExpenseFormPageState extends State<ExpenseFormPage> {
       listenWhen: (a, b) => a.status != b.status,
       listener: (context, state) {
         if (state.status != SubmitStatus.success) return;
-        showSavedMessage(context, l10n.expenseSaved);
-        context.pop();
+        unawaited(_handleSaved(context, state));
       },
       builder: (context, state) {
         final bloc = context.read<ExpenseFormBloc>();
@@ -271,6 +287,18 @@ class _ExpenseFormPageState extends State<ExpenseFormPage> {
                               maxLength: 200,
                               onChanged: (v) => bloc.add(ExpenseNoteChanged(v)),
                             ),
+                            const SizedBox(height: AppSpacing.md),
+                            AppTextField(
+                              label: l10n.billRefLabel,
+                              helperText: l10n.billRefHintPayment,
+                              leadingIcon: AppIcons.receipt,
+                              leadingTint: semantic.warning,
+                              initialValue: state.referenceNumber,
+                              textCapitalization: TextCapitalization.characters,
+                              maxLength: 64,
+                              onChanged: (v) =>
+                                  bloc.add(ExpenseReferenceChanged(v)),
+                            ),
                           ],
                         ),
                       ),
@@ -297,6 +325,25 @@ class _ExpenseFormPageState extends State<ExpenseFormPage> {
         );
       },
     );
+  }
+
+  Future<void> _handleSaved(
+    BuildContext context,
+    ExpenseFormState state,
+  ) async {
+    final repo = widget.ledger;
+    final txId = state.savedTransactionId;
+    if (repo != null && txId != null && txId.isNotEmpty) {
+      await showPostSaveBillSheet(
+        context,
+        transactionId: txId,
+        ledger: repo,
+      );
+      if (!context.mounted) return;
+    } else {
+      showSavedMessage(context, context.l10n.expenseSaved);
+    }
+    if (context.mounted) context.pop();
   }
 }
 
@@ -333,7 +380,7 @@ class _CategoryMedallionChip extends StatelessWidget {
                 ? tint.withValues(alpha: isLight ? 0.14 : 0.28)
                 : (isGlass
                       ? (isLight
-                            ? Colors.white.withValues(alpha: 0.72)
+                            ? Colors.white.withValues(alpha: 0.36)
                             : Colors.white.withValues(alpha: 0.08))
                       : scheme.surfaceContainerLowest),
             borderRadius: BorderRadius.circular(AppRadius.pill),

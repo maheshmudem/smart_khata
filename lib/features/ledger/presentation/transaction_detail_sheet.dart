@@ -1,29 +1,24 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:intl/intl.dart';
-import 'package:smart_khata/core/date_time/business_date.dart';
-import 'package:smart_khata/core/date_time/shop_time_zone.dart';
-import 'package:smart_khata/core/domain/ledger_enums.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:smart_khata/app/theme/bill_style_cubit.dart';
 import 'package:smart_khata/core/errors/failure.dart';
 import 'package:smart_khata/core/errors/load_state.dart';
 import 'package:smart_khata/core/errors/result.dart';
-import 'package:smart_khata/core/money/money_formatter.dart';
+import 'package:smart_khata/core/theme/app_bill_template.dart';
 import 'package:smart_khata/core/theme/app_colors.dart';
 import 'package:smart_khata/core/theme/app_haptics.dart';
 import 'package:smart_khata/core/theme/app_icons.dart';
-import 'package:smart_khata/core/theme/app_theme.dart';
 import 'package:smart_khata/core/theme/app_tokens.dart';
 import 'package:smart_khata/core/widgets/app_buttons.dart';
 import 'package:smart_khata/core/widgets/app_text_fields.dart';
-import 'package:smart_khata/core/widgets/dialogs.dart';
 import 'package:smart_khata/core/widgets/l10n_extensions.dart';
 import 'package:smart_khata/core/widgets/liquid_glass.dart';
-import 'package:smart_khata/core/widgets/money_text.dart';
-import 'package:smart_khata/core/widgets/receipt_paper.dart';
 import 'package:smart_khata/core/widgets/state_views.dart';
 import 'package:smart_khata/features/ledger/domain/ledger.dart';
+import 'package:smart_khata/features/ledger/presentation/widgets/bill_share_sheet.dart';
+import 'package:smart_khata/features/ledger/presentation/widgets/digital_bill_card.dart';
 
 /// Opens the auditable detail sheet for [transactionId] with an optional
 /// reasoned reversal flow (SK-0408). Returns `true` if the transaction was
@@ -39,6 +34,7 @@ Future<bool> showTransactionDetailSheet(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
+    useRootNavigator: true,
     builder: (_) => GlassSheetFrame(
       child: _TransactionDetailSheet(
         transactionId: transactionId,
@@ -70,7 +66,9 @@ class _TransactionDetailSheet extends StatefulWidget {
 }
 
 class _TransactionDetailSheetState extends State<_TransactionDetailSheet> {
+  final GlobalKey _billKey = GlobalKey();
   LoadState<TransactionDetail?> _loadState = const Loading();
+  BillTemplateStyle _style = BillTemplateStyle.executive;
   bool _confirmingReverse = false;
   bool _submitting = false;
   Failure? _submitFailure;
@@ -80,7 +78,23 @@ class _TransactionDetailSheetState extends State<_TransactionDetailSheet> {
   @override
   void initState() {
     super.initState();
+    final cubit = _maybeBillStyleCubit(context);
+    if (cubit != null) _style = cubit.state;
     unawaited(_load());
+  }
+
+  BillStyleCubit? _maybeBillStyleCubit(BuildContext context) {
+    try {
+      return context.read<BillStyleCubit>();
+    } on ProviderNotFoundException {
+      return null;
+    }
+  }
+
+  void _setStyle(BillTemplateStyle style) {
+    setState(() => _style = style);
+    final cubit = _maybeBillStyleCubit(context);
+    if (cubit != null) unawaited(cubit.setBillStyle(style));
   }
 
   @override
@@ -190,208 +204,36 @@ class _TransactionDetailSheetState extends State<_TransactionDetailSheet> {
     TransactionDetail detail,
   ) {
     final l10n = context.l10n;
-    final scheme = theme.colorScheme;
     final semantic = context.semanticColors;
     final locale = Localizations.localeOf(context).toLanguageTag();
-    final zone = ShopTimeZone.resolve(ShopTimeZone.defaultName);
-
-    String formatDay(DateTime utc) {
-      final day = BusinessDate.fromInstant(utc, zone);
-      return DateFormat.yMMMd(
-        locale,
-      ).format(DateTime.utc(day.year, day.month, day.day));
-    }
-
-    String formatStamp(DateTime utc) {
-      final day = BusinessDate.fromInstant(utc, zone);
-      final local = utc.add(zone.timeZone(utc.millisecondsSinceEpoch).offset);
-      final time = DateFormat.jm(locale).format(local);
-      final date = DateFormat.MMMd(
-        locale,
-      ).format(DateTime.utc(day.year, day.month, day.day));
-      return '$date, $time';
-    }
-
-    final slipId = detail.transactionId.length > 6
-        ? detail.transactionId
-              .substring(detail.transactionId.length - 6)
-              .toUpperCase()
-        : detail.transactionId.toUpperCase();
-    final accent = detail.isReversed
-        ? semantic.warning
-        : transactionColor(context, detail.type);
-
-    final (stampLabel, stampColor) = detail.isReversed
-        ? (l10n.receiptStampReversed, semantic.payable)
-        : switch (detail.type) {
-            TransactionType.customerPayment ||
-            TransactionType.supplierPayment => (
-              l10n.receiptStampPaid,
-              semantic.receivable,
-            ),
-            TransactionType.customerCredit => (
-              l10n.receiptStampCredit,
-              scheme.primary,
-            ),
-            TransactionType.supplierPurchase => (
-              l10n.receiptStampPurchase,
-              scheme.secondary,
-            ),
-            TransactionType.expense => (
-              l10n.receiptStampExpense,
-              semantic.warning,
-            ),
-            TransactionType.openingBalance => (
-              l10n.receiptStampOpening,
-              semantic.advance,
-            ),
-            TransactionType.transactionReversal => (
-              l10n.receiptStampReversed,
-              semantic.payable,
-            ),
-            _ => (l10n.receiptStampAdjusted, semantic.warning),
-          };
-
-    Future<void> copySlip() async {
-      AppHaptics.confirm();
-      final lines = <String>[
-        '${l10n.appTitle} — ${l10n.receiptHeaderSlip}',
-        '${l10n.receiptNumberLabel(slipId)} | ${formatDay(detail.effectiveAt)}',
-        '------------------------------',
-        '${l10n.transactionLabel(detail.type)}: ${MoneyFormatter.format(detail.amount)}',
-        if (detail.partyName case final p?) '${l10n.txnParty}: $p',
-        for (final m in detail.movements)
-          '${l10n.txnAccount}: ${m.accountName} (${l10n.methodLabel(m.method)})',
-        if (detail.dueAt case final d?) '${l10n.entryDueDate}: ${formatDay(d)}',
-        if (detail.description case final n?) '${l10n.txnNote}: $n',
-        if (detail.isReversed) '[${l10n.receiptStampReversed}]',
-      ];
-      await Clipboard.setData(ClipboardData(text: lines.join('\n')));
-      if (!context.mounted) return;
-      showSavedMessage(context, l10n.receiptCopied);
-    }
-
-    Widget slipRow(String label, String value) => Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs + 1),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            flex: 2,
-            child: Text(
-              label,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: scheme.onSurfaceVariant,
-              ),
-            ),
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          Expanded(
-            flex: 3,
-            child: Text(
-              value,
-              textAlign: TextAlign.end,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        ReceiptPrinterReveal(
-          child: ReceiptPaperCard(
-            topAccentColor: accent,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            l10n.receiptHeaderSlip,
-                            style: theme.textTheme.labelMedium?.copyWith(
-                              color: scheme.onSurfaceVariant,
-                            ),
-                          ),
-                          const SizedBox(height: 1),
-                          Text(
-                            l10n.receiptNumberLabel(slipId),
-                            style: AppTheme.amountStyle(
-                              theme.textTheme.labelSmall,
-                            )?.copyWith(color: scheme.onSurfaceVariant),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
-                    ReceiptStamp(label: stampLabel, color: stampColor),
-                  ],
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                l10n.receiptHeaderSlip,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w800,
                 ),
-                const SizedBox(height: AppSpacing.md),
-                Row(
-                  children: [
-                    TransactionIconBadge(type: detail.type, size: 40),
-                    const SizedBox(width: AppSpacing.md),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            l10n.transactionLabel(detail.type),
-                            style: theme.textTheme.titleSmall?.copyWith(
-                              color: scheme.onSurfaceVariant,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerLeft,
-                            child: MoneyText(
-                              detail.amount,
-                              style: theme.textTheme.displaySmall,
-                              color: accent,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const ReceiptDashedDivider(
-                  verticalPadding: AppSpacing.sm,
-                  showNotches: true,
-                ),
-                if (detail.partyName case final name?)
-                  slipRow(l10n.txnParty, name),
-                slipRow(l10n.txnEffectiveDate, formatDay(detail.effectiveAt)),
-                slipRow(l10n.txnRecordedAt, formatStamp(detail.recordedAt)),
-                if (detail.dueAt case final due?)
-                  slipRow(l10n.entryDueDate, formatDay(due)),
-                for (final m in detail.movements)
-                  slipRow(
-                    l10n.txnAccount,
-                    '${m.accountName} (${l10n.methodLabel(m.method)})',
-                  ),
-                if (detail.allocations.activeCount > 0)
-                  slipRow(
-                    l10n.txnAllocations,
-                    MoneyFormatter.format(detail.allocations.activeAllocated),
-                  ),
-                if (detail.description case final note?)
-                  slipRow(l10n.txnNote, note),
-              ],
+              ),
             ),
-          ),
+            IconButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              icon: const Icon(AppIcons.close, size: AppSizes.iconSm),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        BillStyleSelector(selected: _style, onChanged: _setStyle),
+        const SizedBox(height: AppSpacing.md),
+        DigitalBillCard(
+          detail: detail,
+          style: _style,
+          captureKey: _billKey,
         ),
         if (detail.isReversed) ...[
           const SizedBox(height: AppSpacing.md),
@@ -409,10 +251,15 @@ class _TransactionDetailSheetState extends State<_TransactionDetailSheet> {
           ),
         ],
         const SizedBox(height: AppSpacing.md),
-        AppPrimaryButton(
-          label: l10n.actionCopyReceipt,
-          icon: AppIcons.copy,
-          onPressed: () => unawaited(copySlip()),
+        BillShareActionDeck(
+          boundaryKey: _billKey,
+          fileName: 'SmartKhata_${detail.voucherCode}.png',
+          captionText: BillTextFormatter.buildCaption(
+            l10n: l10n,
+            detail: detail,
+            localeTag: locale,
+          ),
+          phone: detail.partyPhone,
         ),
         if (detail.canReverse) ...[
           const SizedBox(height: AppSpacing.sm),

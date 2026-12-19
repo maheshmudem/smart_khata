@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:smart_khata/app/localization/locale_cubit.dart';
 import 'package:smart_khata/app/router/app_routes.dart';
+import 'package:smart_khata/app/theme/shop_upi_cubit.dart';
 import 'package:smart_khata/core/errors/result.dart';
 import 'package:smart_khata/core/theme/app_haptics.dart';
 import 'package:smart_khata/core/theme/app_icons.dart';
@@ -50,6 +51,12 @@ class _ShopSetupPageState extends State<ShopSetupPage> {
     switch (result) {
       case Ok():
         AppHaptics.confirm();
+        try {
+          await context.read<ShopUpiCubit>().reload();
+        } on ProviderNotFoundException {
+          // Optional in standalone widget tests.
+        }
+        if (!mounted) return;
         try {
           await context.read<OnboardingCubit>().complete();
         } on ProviderNotFoundException {

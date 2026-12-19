@@ -9,6 +9,7 @@ import 'package:smart_khata/features/ledger/domain/entry_type.dart';
 import 'package:smart_khata/features/ledger/domain/ledger.dart';
 import 'package:smart_khata/features/parties/domain/party.dart';
 import 'package:smart_khata/features/parties/domain/party_repository.dart';
+import 'package:smart_khata/features/settings/domain/settings_repository.dart';
 import 'package:smart_khata/features/shop/domain/shop.dart';
 import 'package:smart_khata/features/shop/domain/shop_repository.dart';
 
@@ -25,7 +26,10 @@ final class SeedSampleShopData {
     required this._saveDailyClosing,
     required this._clock,
     required this._ids,
+    this._settings,
   });
+
+  static const String sampleUpiId = 'srilakshmikiran@upi';
 
   final ShopRepository _shops;
   final PartyRepository _parties;
@@ -34,6 +38,7 @@ final class SeedSampleShopData {
   final SaveDailyClosing _saveDailyClosing;
   final Clock _clock;
   final IdGenerator _ids;
+  final SettingsRepository? _settings;
 
   /// Seeds sample customers, suppliers, bills, payments, expenses, and a
   /// tallied daily cash count. Creates a default shop if none exists yet.
@@ -55,6 +60,13 @@ final class SeedSampleShopData {
         openingCash: Money.fromPaise(500000),
       );
       if (created case Err(:final failure)) return Err(failure);
+    }
+
+    if (_settings != null) {
+      final existingUpi = await _settings.readShopUpiId();
+      if ((existingUpi.valueOrNull ?? '').trim().isEmpty) {
+        await _settings.saveShopUpiId(sampleUpiId);
+      }
     }
 
     final now = _clock.nowUtc();
@@ -91,6 +103,7 @@ final class SeedSampleShopData {
             accountId: account.accountId,
             signedAmount: Money.fromPaise(paise),
             operationId: _ids.newId(),
+            effectiveAt: daysAgo(45),
           ),
         );
         if (posted case Err(:final failure)) return Err(failure);
@@ -143,15 +156,42 @@ final class SeedSampleShopData {
     );
     if (sureshResult case Err(:final failure)) return Err(failure);
 
-    // 5. Settled customer (₹0 due).
+    // 5. Settled customer (₹0 due after 6d-ago bill paid via UPI yesterday).
     final meenaResult = await createParty(
       name: 'Meena Kirana',
       roles: const {PartyRole.customer},
       phone: '9600000023',
+      locality: 'Miyapur',
     );
     if (meenaResult case Err(:final failure)) return Err(failure);
+    final meena = meenaResult.valueOrNull!;
 
-    // 6. Dedicated supplier.
+    // 6. Customer near credit limit (92.5% utilized, upcoming due date).
+    final kiranResult = await createParty(
+      name: 'Kiran General Store',
+      roles: const {PartyRole.customer},
+      phone: '9912345678',
+      locality: 'Kukatpally',
+      creditLimit: Money.fromPaise(200000),
+    );
+    if (kiranResult case Err(:final failure)) return Err(failure);
+    final kiran = kiranResult.valueOrNull!;
+
+    // 7. Archived customer (₹0 due) so the Archived filter showcases reactivation.
+    final oldDairyResult = await createParty(
+      name: 'Old Dairy Stall',
+      roles: const {PartyRole.customer},
+      phone: '9000000099',
+      locality: 'Secunderabad',
+    );
+    if (oldDairyResult case Err(:final failure)) return Err(failure);
+    final archived = await _parties.setArchived(
+      oldDairyResult.valueOrNull!.id,
+      archived: true,
+    );
+    if (archived case Err(:final failure)) return Err(failure);
+
+    // 8. Dedicated supplier with open dues.
     final balajiResult = await createParty(
       name: 'Sri Balaji Wholesale',
       roles: const {PartyRole.supplier},
@@ -162,14 +202,73 @@ final class SeedSampleShopData {
     if (balajiResult case Err(:final failure)) return Err(failure);
     final balaji = balajiResult.valueOrNull!;
 
-    // Post realistic customer & supplier ledger entries.
+    // 9. Supplier holding an advance balance so Reports -> Outstanding shows
+    // all four sections (customer dues/advances & supplier dues/advances).
+    final riceMillResult = await createParty(
+      name: 'Venkateshwara Rice Mill',
+      roles: const {PartyRole.supplier},
+      phone: '9440011223',
+      locality: 'Miryalaguda',
+      openingPaise: const {PartyRole.supplier: -50000},
+    );
+    if (riceMillResult case Err(:final failure)) return Err(failure);
+
+    // Post realistic customer & supplier ledger entries across a 36-day
+    // timeline (chronological order so FIFO allocation and Today / 7d / 30d /
+    // All period filters reflect authentic day-by-day Kirana activity).
     final postings = <EntryPosting>[
+      EntryPosting(
+        accountId: ravi.account(PartyRole.customer)!.accountId,
+        type: EntryType.customerCredit,
+        amount: Money.fromPaise(180000),
+        operationId: _ids.newId(),
+        description: 'Sugar & flour bags',
+        effectiveAt: daysAgo(36),
+        dueAt: daysAgo(36),
+      ),
+      EntryPosting(
+        accountId: lakshmi.account(PartyRole.customer)!.accountId,
+        type: EntryType.customerCredit,
+        amount: Money.fromPaise(145050),
+        operationId: _ids.newId(),
+        description: 'Monthly staples',
+        effectiveAt: daysAgo(20),
+        dueAt: daysAgo(20),
+      ),
+      EntryPosting(
+        accountId: balaji.account(PartyRole.supplier)!.accountId,
+        type: EntryType.supplierPurchase,
+        amount: Money.fromPaise(185000),
+        operationId: _ids.newId(),
+        description: 'Tea & masala bulk stock',
+        effectiveAt: daysAgo(12),
+        dueAt: daysAgo(12),
+      ),
+      EntryPosting(
+        accountId: lakshmi.account(PartyRole.customer)!.accountId,
+        type: EntryType.customerCredit,
+        amount: Money.fromPaise(98000),
+        operationId: _ids.newId(),
+        description: 'Festival provisions',
+        effectiveAt: daysAgo(10),
+        dueAt: daysAgo(10),
+      ),
+      EntryPosting(
+        accountId: meena.account(PartyRole.customer)!.accountId,
+        type: EntryType.customerCredit,
+        amount: Money.fromPaise(45000),
+        operationId: _ids.newId(),
+        description: 'Cooking oil & atta packs',
+        effectiveAt: daysAgo(6),
+        dueAt: daysAhead(4),
+      ),
       EntryPosting(
         accountId: anil.account(PartyRole.customer)!.accountId,
         type: EntryType.customerCredit,
         amount: Money.fromPaise(125000),
         operationId: _ids.newId(),
         description: 'Monthly groceries (25kg rice + dal)',
+        effectiveAt: daysAgo(5),
         dueAt: daysAgo(5),
       ),
       EntryPosting(
@@ -179,46 +278,8 @@ final class SeedSampleShopData {
         operationId: _ids.newId(),
         method: PaymentMethod.upi,
         description: 'PhonePe transfer',
-      ),
-      EntryPosting(
-        accountId: anil.account(PartyRole.customer)!.accountId,
-        type: EntryType.customerCredit,
-        amount: Money.fromPaise(48050),
-        operationId: _ids.newId(),
-        description: 'Sunflower oil & spices',
-        dueAt: daysAgo(3),
-      ),
-      EntryPosting(
-        accountId: lakshmi.account(PartyRole.customer)!.accountId,
-        type: EntryType.customerCredit,
-        amount: Money.fromPaise(145050),
-        operationId: _ids.newId(),
-        description: 'Monthly staples',
-        dueAt: daysAgo(20),
-      ),
-      EntryPosting(
-        accountId: lakshmi.account(PartyRole.customer)!.accountId,
-        type: EntryType.customerCredit,
-        amount: Money.fromPaise(98000),
-        operationId: _ids.newId(),
-        description: 'Festival provisions',
-        dueAt: daysAgo(10),
-      ),
-      EntryPosting(
-        accountId: ravi.account(PartyRole.customer)!.accountId,
-        type: EntryType.customerCredit,
-        amount: Money.fromPaise(180000),
-        operationId: _ids.newId(),
-        description: 'Sugar & flour bags',
-        dueAt: daysAgo(36),
-      ),
-      EntryPosting(
-        accountId: ravi.account(PartyRole.customer)!.accountId,
-        type: EntryType.customerPayment,
-        amount: Money.fromPaise(60000),
-        operationId: _ids.newId(),
-        method: PaymentMethod.cash,
-        description: 'Counter cash part payment',
+        referenceNumber: '435219881240',
+        effectiveAt: daysAgo(4),
       ),
       EntryPosting(
         accountId: anil.account(PartyRole.supplier)!.accountId,
@@ -226,7 +287,17 @@ final class SeedSampleShopData {
         amount: Money.fromPaise(240000),
         operationId: _ids.newId(),
         description: 'Wholesale dal & oil cartons',
+        effectiveAt: daysAgo(3),
         dueAt: daysAhead(7),
+      ),
+      EntryPosting(
+        accountId: anil.account(PartyRole.customer)!.accountId,
+        type: EntryType.customerCredit,
+        amount: Money.fromPaise(48050),
+        operationId: _ids.newId(),
+        description: 'Sunflower oil & spices',
+        effectiveAt: daysAgo(2),
+        dueAt: daysAgo(1),
       ),
       EntryPosting(
         accountId: anil.account(PartyRole.supplier)!.accountId,
@@ -235,14 +306,46 @@ final class SeedSampleShopData {
         operationId: _ids.newId(),
         method: PaymentMethod.bankTransfer,
         description: 'NEFT supplier settlement',
+        referenceNumber: 'NEFT-904218',
+        effectiveAt: daysAgo(2),
       ),
       EntryPosting(
-        accountId: balaji.account(PartyRole.supplier)!.accountId,
-        type: EntryType.supplierPurchase,
-        amount: Money.fromPaise(185000),
+        accountId: kiran.account(PartyRole.customer)!.accountId,
+        type: EntryType.customerCredit,
+        amount: Money.fromPaise(65000),
         operationId: _ids.newId(),
-        description: 'Tea & masala bulk stock',
-        dueAt: daysAgo(12),
+        description: 'Snacks & namkeen cartons',
+        effectiveAt: daysAgo(1),
+        dueAt: daysAhead(6),
+      ),
+      EntryPosting(
+        accountId: meena.account(PartyRole.customer)!.accountId,
+        type: EntryType.customerPayment,
+        amount: Money.fromPaise(45000),
+        operationId: _ids.newId(),
+        method: PaymentMethod.upi,
+        description: 'UPI full bill settlement',
+        referenceNumber: 'UPI-778201',
+        effectiveAt: daysAgo(1),
+      ),
+      EntryPosting(
+        accountId: ravi.account(PartyRole.customer)!.accountId,
+        type: EntryType.customerPayment,
+        amount: Money.fromPaise(60000),
+        operationId: _ids.newId(),
+        method: PaymentMethod.cash,
+        description: 'Counter cash part payment',
+        effectiveAt: now.subtract(const Duration(seconds: 40)),
+      ),
+      EntryPosting(
+        accountId: kiran.account(PartyRole.customer)!.accountId,
+        type: EntryType.customerCredit,
+        amount: Money.fromPaise(120000),
+        operationId: _ids.newId(),
+        description: 'Cold drinks & biscuits crate',
+        referenceNumber: 'BILL-104',
+        effectiveAt: now.subtract(const Duration(seconds: 10)),
+        dueAt: daysAhead(5),
       ),
     ];
 
@@ -251,7 +354,7 @@ final class SeedSampleShopData {
       if (res case Err(:final failure)) return Err(failure);
     }
 
-    // Seed categorized shop expenses across 4 distinct categories.
+    // Seed categorized shop expenses staggered across Today, 7d, and 30d.
     final catResult = await _expenses.watchCategories().first;
     if (catResult case Err(:final failure)) return Err(failure);
     final categories = catResult.valueOrNull!;
@@ -270,6 +373,7 @@ final class SeedSampleShopData {
         operationId: _ids.newId(),
         payee: 'Shop Landlord',
         note: 'Monthly shop rent',
+        effectiveAt: daysAgo(18),
       ),
       ExpensePosting(
         categoryId: categoryIdFor('Electricity'),
@@ -278,6 +382,17 @@ final class SeedSampleShopData {
         operationId: _ids.newId(),
         payee: 'TSSPDCL',
         note: 'Shop power bill',
+        referenceNumber: 'TSS-8821',
+        effectiveAt: daysAgo(4),
+      ),
+      ExpensePosting(
+        categoryId: categoryIdFor('Other'),
+        amount: Money.fromPaise(25000),
+        method: PaymentMethod.upi,
+        operationId: _ids.newId(),
+        payee: 'Carry bags & tape',
+        note: 'Counter packaging supplies',
+        effectiveAt: daysAgo(1),
       ),
       ExpensePosting(
         categoryId: categoryIdFor('Transport'),
@@ -286,6 +401,7 @@ final class SeedSampleShopData {
         operationId: _ids.newId(),
         payee: 'Auto delivery',
         note: 'Wholesale market tempo',
+        effectiveAt: now.subtract(const Duration(seconds: 35)),
       ),
       ExpensePosting(
         categoryId: categoryIdFor('Tea & snacks'),
@@ -294,6 +410,7 @@ final class SeedSampleShopData {
         operationId: _ids.newId(),
         payee: 'Counter refreshments',
         note: 'Staff tea and snacks',
+        effectiveAt: now.subtract(const Duration(seconds: 15)),
       ),
     ];
 
